@@ -57,7 +57,7 @@ function read_json (file) {
 const unhook = hook('use a throwaway home folder')
 
 // What a flamingo bot's code requires, granted once for this throwaway home. Drive code
-// gets nothing until it is granted (scripts/cap/README.md), and this is the list flamingo
+// gets nothing until it is granted (scripts/lib/node_modules/cap/README.md), and this is the list flamingo
 // turned out to need: the generator wants bip39-mnemonic, and the bot wants to read the
 // app folder, know where it is, and spawn `fw`.
 // Only the two generators need grants now. `bip39-mnemonic` is for the one in the drive, which

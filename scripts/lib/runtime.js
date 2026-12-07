@@ -1,6 +1,6 @@
-const packs = require('../packs')
-const { decode } = require('../reference')
-const tasks = require('../tasks')
+const packs = require('pkg')
+const { decode } = require('ref/datlink')
+const tasks = require('bot')
 
 module.exports = runtime
 

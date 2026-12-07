@@ -11,7 +11,7 @@ is named by its path: `cli pkg +home ./generate.js`.
 
 `cli bot +<name> site/generate` makes a bot the same way. When the generator is done, we also
 write the bot's `bot.json`, pointing at `index.js` in the generator's drive
-([tasks](tasks/README.md#what-a-bot-is)).
+([job](lib/node_modules/job/README.md#what-a-bot-is)).
 
 ## The function
 

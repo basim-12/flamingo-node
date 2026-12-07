@@ -12,7 +12,7 @@ it in full. 📦 marks a command that works. The words these readmes use are exp
 A package is a name for a drive. A drive is addressed by its public key, which stays the
 same when its files change; only the `dat://` reference, which also names one revision,
 moves on. The key is a long string, so the name is what you type. In full:
-[packs/README.md](packs/README.md).
+[pkg/README.md](lib/node_modules/pkg/README.md).
 
 | Command | What it does | |
 | --- | --- | --- |
@@ -34,7 +34,7 @@ cli pkg +demo ./demo
 
 A bot runs code from a package, and can be stopped and started again. It keeps what it
 saves in a drive of its own, so two bots made from one package are two separate things. In
-full: [tasks/README.md](tasks/README.md).
+full: [job/README.md](lib/node_modules/job/README.md).
 
 | Command | What it does | |
 | --- | --- | --- |
@@ -67,7 +67,7 @@ cli bot mybot --run
 
 Three modules, the builtins, only compute, so any drive's code may require them without a
 grant. Every other module is a cap, and code gets it only once it is granted. In full:
-[cap/README.md](cap/README.md).
+[cap/README.md](lib/node_modules/cap/README.md).
 
 | Command | What it does | |
 | --- | --- | --- |

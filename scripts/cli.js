@@ -3,7 +3,7 @@ const path = require('bare-path')
 const process = require('bare-process')
 const datashell = require('datashell')
 const { foreground, STORAGE } = datashell
-const { describe } = require('./tasks')
+const { describe } = require('./lib/node_modules/bot')
 
 const NAME = /^[a-zA-Z0-9][a-zA-Z0-9_-]*$/
 const usage = `Usage:

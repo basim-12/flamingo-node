@@ -3,7 +3,7 @@ const path = require('bare-path')
 const process = require('bare-process')
 const { createServer } = require('bare-pipe')
 const runtime = require('./runtime')
-const { describe } = require('../tasks')
+const { describe } = require('bot')
 const { open, send, receive } = require('./socket')
 
 // ../DESIGN.md#the-daemon

@@ -36,7 +36,7 @@ needs it.
 
 **`dat://` reference**: `dat://<length>.<fork>.<id>.<hash>`. It names a drive and one revision
 of it, and that revision's hash is checked when it is opened. The
-[reference](reference/README.md) module reads and writes one.
+[ref](lib/node_modules/ref/README.md) module reads and writes one.
 
 **drive**: a Hyperdrive, a set of files stored as data, with its own id.
 
@@ -73,7 +73,7 @@ machine's files or network.
 `get` and `logs`, on the bot's microVM.
 
 **sandbox sdk**: what datashell uses to make a microVM: `run`, `open` and `lazy` in
-`scripts/sandbox/run.js`.
+`scripts/lib/node_modules/sandbox/sandbox.js`.
 
 **`setup.js`**: an optional file in the code drive. `cli bot <name> --build` runs it once,
 inside a microVM, to prepare what the bot needs.

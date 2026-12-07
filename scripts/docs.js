@@ -16,12 +16,12 @@ const os = require('bare-os')
 const path = require('bare-path')
 const process = require('bare-process')
 const { spawn } = require('bare-subprocess')
-const packs = require('./packs')
-const reference = require('./reference')
+const packs = require('./lib/node_modules/pkg')
+const reference = require('./lib/node_modules/ref/datlink')
 
 // the storage folder's name, from the one place it is defined
-const storage = path.basename(packs.STORAGE)
-const tasks = require('./tasks')
+const storage = path.basename(require('./lib/datashell').STORAGE)
+const tasks = require('./lib/node_modules/job')
 const runtime = require('./lib/runtime')
 
 const repo = path.join(__dirname, '..')

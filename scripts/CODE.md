@@ -1,7 +1,7 @@
 # Code in a drive
 
 What a drive's code can use, for each of the three files datashell runs from a drive. Which
-modules each one may `require` is decided by [cap](cap/README.md#which-code-gets-what).
+modules each one may `require` is decided by [cap](lib/node_modules/cap/README.md#which-code-gets-what).
 
 | file | runs when | runs in | may require |
 | --- | --- | --- | --- |
@@ -14,13 +14,13 @@ The builtins are `bare-path`, `bare-url` and `bare-crypto`.
 ## A bot's `index.js`
 
 `index.js` is in the code drive that `bot.json` points at
-([tasks](tasks/README.md#what-a-bot-is)). It exports one async function, which datashell calls
+([job](lib/node_modules/job/README.md#what-a-bot-is)). It exports one async function, which datashell calls
 with the bot's own drive and `{ on, log }`.
 
 | | |
 | --- | --- |
 | `require('bare-path')`, `require('bare-url')`, `require('bare-crypto')` | the builtins |
-| `require('sandbox')` | a microVM: `run`, `start`, `put`, `get`, `logs` ([sandbox](sandbox/README.md#the-api-requiresandbox)) |
+| `require('sandbox')` | a microVM: `run`, `start`, `put`, `get`, `logs` ([sandbox](lib/node_modules/sandbox/README.md#the-api-requiresandbox)) |
 | `require('./other.js')` | another file in the code drive, at the top of the file or inside a function |
 | `module`, `exports` | CommonJS, as in Node |
 | `__filename` | the file's path in the drive, `/index.js` |
@@ -87,7 +87,7 @@ run, and gives `Dynamic import is disabled: drive:///<file>`.
 
 `setup.js` is an optional file in the code drive. `cli bot <name> --build` runs it once with
 `node /app/setup.js`, inside a microVM made from the image `node:26-bookworm-slim`
-([sandbox](sandbox/README.md#the-image)).
+([sandbox](lib/node_modules/sandbox/README.md#the-image)).
 
 | | |
 | --- | --- |

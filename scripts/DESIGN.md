@@ -27,9 +27,26 @@ const api = await datashell(datashell.STORAGE) // or another storage folder
 | `datashell.foreground({ done, detached })` | waits for `done`, and settles with `detached` on Ctrl+C, which stops watching the bot but leaves it running |
 
 `require('datashell/sandbox')` is the Docker module flamingo starts its container with
-([sandbox/README.md](sandbox/README.md#the-prepared-image)). It is a path into the package
+([sandbox/README.md](lib/node_modules/sandbox/README.md#the-prepared-image)). It is a path into the package
 rather than part of `datashell`, because it runs under Node and `lib/datashell.js` only under
 Bare.
+
+## The modules
+
+Everything the daemon uses is a module in [lib/node_modules](lib/node_modules), so the files in
+`lib` require each one by its name, like `require('pkg')`, and each module requires the others
+the same way.
+
+| Module | What it does |
+| --- | --- |
+| [pkg](lib/node_modules/pkg/README.md) | named drives, the `cli pkg` commands |
+| [bot](lib/node_modules/bot/README.md) | bots, the `cli bot` commands. For now it gives the api of `job` |
+| [job](lib/node_modules/job/README.md) | runs the code in a bot's drive |
+| [cap](lib/node_modules/cap/README.md) | which modules code from a drive may `require`, the `cli cap` commands |
+| [sandbox](lib/node_modules/sandbox/README.md) | the microVM code from a drive runs commands in |
+| [ref](lib/node_modules/ref/README.md) | `datlink.js`, which reads and writes `dat://` references |
+| [json](lib/node_modules/json/README.md) | reads and writes datashell's json files |
+| [mirror](lib/node_modules/mirror/README.md) | copies a folder into a drive and back |
 
 ## The daemon
 
@@ -40,7 +57,7 @@ read.
 
 | File | What it does |
 | --- | --- |
-| [lib/runtime.js](lib/runtime.js) | The api over [packs](packs/README.md), [tasks](tasks/README.md) and [cap](cap/README.md), in one process. The daemon runs this |
+| [lib/runtime.js](lib/runtime.js) | The api over [pkg](lib/node_modules/pkg/README.md), [bot](lib/node_modules/bot/README.md) and [cap](lib/node_modules/cap/README.md), in one process. The daemon runs this |
 | [lib/daemon.js](lib/daemon.js) | Owns the storage, runs the bots, and serves the api on `ds.sock` |
 | [lib/datashell.js](lib/datashell.js) | The same api, over the socket. `cli` and flamingo's `fw` use this. It starts the daemon if it is not up |
 | [lib/socket.js](lib/socket.js) | How a command and the daemon talk: one JSON message per line |
@@ -59,7 +76,7 @@ next one checks whether anything still answers there before it takes over.
 
 The javascript from a drive never runs inside the microVM. A bot's `index.js` and a generator
 run in the daemon, on Bare, and can only `require` what we hand them: the builtins, the granted
-modules for a generator, and the [sandbox api](sandbox/README.md#the-api-requiresandbox) for
+modules for a generator, and the [sandbox api](lib/node_modules/sandbox/README.md#the-api-requiresandbox) for
 `index.js` ([CODE.md](CODE.md)). So `index.js` has no power of its own, and does everything
 inside the microVM by sending it commands.
 
@@ -72,9 +89,9 @@ A few rules follow from that:
 - A microVM's permissions are fixed while it runs. `index.js` cannot give it a network or mount
   another drive. To change them, the bot is stopped and started again.
 - A bot runs the exact revision of `index.js` that its `bot.json` names, loaded once when it
-  starts ([tasks](tasks/README.md#what-a-bot-is)).
+  starts ([job](lib/node_modules/job/README.md#what-a-bot-is)).
 - Every start and end of a microVM, and every api call in between, is a message on the bot's
-  audit core ([sandbox](sandbox/README.md#identity)).
+  audit core ([sandbox](lib/node_modules/sandbox/README.md#identity)).
 - `setup.js` is optional. Without one, `--build` prints `Nothing to build`.
 - `cli bot <name>` shows the output drive's address from the start, before the first build.
 
@@ -97,8 +114,8 @@ shared by every run, and `index.js` cannot change it.
 
 ```text
 ~/.ds/
-├── pkgs.json       # { "<package-name>": "dat://...", ... }, see packs
-├── bots.json       # { "<bot-name>": "dat://...", ... }, see tasks
+├── pkgs.json       # { "<package-name>": "dat://...", ... }, see pkg
+├── bots.json       # { "<bot-name>": "dat://...", ... }, see job
 ├── grants.json     # { "<cap-name>": true, ... }, see cap
 ├── corestore/      # every drive and hypercore, in the namespaces below
 ├── ds.sock         # where the daemon listens
@@ -107,7 +124,7 @@ shared by every run, and `index.js` cannot change it.
 ```
 
 `pkgs.json`, `bots.json` and `grants.json` are each written to a temporary file and then
-renamed into place ([json.js](json.js)), so a crash never leaves half a file behind.
+renamed into place ([json.js](lib/node_modules/json/json.js)), so a crash never leaves half a file behind.
 
 | Namespace in `corestore/` | What is in it |
 | --- | --- |
@@ -115,4 +132,4 @@ renamed into place ([json.js](json.js)), so a crash never leaves half a file beh
 | `bot/<name>/<random id>` | the drive of a bot whose drive was made by `cli bot +<name>` |
 | `build/<name>` | a bot's output drive, which `--build` writes into |
 | `log/<name>` | a bot's log |
-| `audit/<name>` | a bot's audit core, see [sandbox](sandbox/README.md#identity) |
+| `audit/<name>` | a bot's audit core, see [sandbox](lib/node_modules/sandbox/README.md#identity) |
