@@ -22,11 +22,11 @@ let export_count = 0
 let code_link = ''
 
 function cli (...args) {
-  return run(process.execPath, [path.join(repo, 'scripts', 'commands.js'), ...args], repo)
+  return run(process.execPath, [path.join(repo, 'scripts', 'cli.js'), ...args], repo)
 }
 
 function cli_in (cwd, ...args) {
-  return run(process.execPath, [path.join(repo, 'scripts', 'commands.js'), ...args], cwd)
+  return run(process.execPath, [path.join(repo, 'scripts', 'cli.js'), ...args], cwd)
 }
 
 function run (program, args, cwd) {

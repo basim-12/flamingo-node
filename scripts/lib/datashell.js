@@ -1,14 +1,18 @@
 const fsp = require('bare-fs/promises')
+const os = require('bare-os')
 const path = require('bare-path')
 const process = require('bare-process')
 const { spawn: daemon } = require('bare-daemon')
-const packs = require('./packs')
 const { open, send, receive } = require('./socket')
 
-module.exports = remote
+const STORAGE = path.join(os.homedir(), '.ds')
 
-// DESIGN.md#the-daemon
-async function remote (root = packs.STORAGE) {
+module.exports = datashell
+datashell.STORAGE = STORAGE
+datashell.foreground = foreground
+
+// ../DESIGN.md#the-daemon
+async function datashell (root = STORAGE) {
   await fsp.mkdir(root, { recursive: true, mode: 0o700 })
   const socket = await connect(root)
   const waiting = new Map()
@@ -60,5 +64,18 @@ async function connect (root) {
       if (attempt === 100) throw new Error('The datashell daemon did not start')
       await new Promise(resolve => setTimeout(resolve, 50))
     }
+  }
+}
+
+// Ctrl+C stops watching the bot, not the bot, and settles with `detached`
+async function foreground ({ done, detached }) {
+  const keep_alive = setInterval(() => {}, 1 << 30)
+  try {
+    return await new Promise((resolve, reject) => {
+      process.once('SIGINT', () => resolve(detached))
+      done.then(resolve, reject)
+    })
+  } finally {
+    clearInterval(keep_alive)
   }
 }

@@ -22,7 +22,7 @@ const reference = require('./reference')
 // the storage folder's name, from the one place it is defined
 const storage = path.basename(packs.STORAGE)
 const tasks = require('./tasks')
-const runtime = require('./runtime')
+const runtime = require('./lib/runtime')
 
 const repo = path.join(__dirname, '..')
 const home = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-docs-'))
@@ -58,7 +58,7 @@ function cli_in (cwd, ...args) {
 
 // Start the CLI and hand back the process, a promise of its output, and what it printed so far.
 function launch (cwd, args) {
-  const child = spawn(process.execPath, [path.join(repo, 'scripts', 'commands.js'), ...args], {
+  const child = spawn(process.execPath, [path.join(repo, 'scripts', 'cli.js'), ...args], {
     cwd,
     env: { ...process.env, HOME: home },
     stdio: ['ignore', 'pipe', 'pipe']
@@ -519,7 +519,7 @@ test('require.resolve() in index.js fails, and does not stop the process', async
   await pkgs.close()
 })
 
-// commands.js only reads the command line; the work is in runtime.js (one api over packs and
+// cli.js only reads the command line; the work is in lib/runtime.js (one api over packs and
 // tasks), so another command line tool can do the same things to the same storage without
 // going through argument parsing. Here is a package, a bot, its run and its log, as calls.
 test('runtime module: the cli as plain functions', async t => {

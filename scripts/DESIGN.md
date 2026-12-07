@@ -6,16 +6,30 @@ How the `cli` command is put together. How to use it is in [README.md](README.md
 
 | File | Runs under | What it does |
 | --- | --- | --- |
-| [cli.js](cli.js) | Node | What the `cli` command points at. Starts Bare with `bare-runtime`, the runtime npm installed, so `bare` does not have to be on `PATH`, and hands it the command line |
-| [commands.js](commands.js) | Bare | Reads the command line, makes relative paths absolute against the folder the command was typed in, calls the api through [remote.js](remote.js), and prints the result |
+| [bin.js](bin.js) | Node | What the `cli` command points at (`package.json#bin`). Starts Bare with `bare-runtime`, the runtime npm installed, so `bare` does not have to be on `PATH`, and hands it the command line |
+| [cli.js](cli.js) | Bare | Reads the command line, makes relative paths absolute against the folder the command was typed in, calls the api through `datashell(STORAGE)`, and prints the result |
 
 ## The package
 
 This folder is its own npm package, `datashell` ([package.json](package.json)). A dependent
-installs it with `npm install ./scripts --save` and requires `datashell`. [index.js](index.js)
-is everything it offers: `runtime`, `remote`, `foreground`, `sandbox` and `STORAGE`. Each one
-is loaded the first time it is read, because the sandbox module also runs under Node and the
-rest only under Bare.
+installs it with `npm install ./scripts --save`. `require('datashell')` gives one function,
+[lib/datashell.js](lib/datashell.js):
+
+```js
+const datashell = require('datashell')
+const api = await datashell(datashell.STORAGE) // or another storage folder
+```
+
+| | |
+| --- | --- |
+| `datashell(root)` | the api in [the daemon](#the-daemon), over its socket. Starts the daemon if it is not up. `root` is the storage folder, `datashell.STORAGE` unless given |
+| `datashell.STORAGE` | the default storage folder, `~/.ds` |
+| `datashell.foreground({ done, detached })` | waits for `done`, and settles with `detached` on Ctrl+C, which stops watching the bot but leaves it running |
+
+`require('datashell/sandbox')` is the Docker module flamingo starts its container with
+([sandbox/README.md](sandbox/README.md#the-prepared-image)). It is a path into the package
+rather than part of `datashell`, because it runs under Node and `lib/datashell.js` only under
+Bare.
 
 ## The daemon
 
@@ -26,10 +40,10 @@ read.
 
 | File | What it does |
 | --- | --- |
-| [runtime.js](runtime.js) | The api over [packs](packs/README.md), [tasks](tasks/README.md) and [cap](cap/README.md), in one process. The daemon runs this |
-| [daemon.js](daemon.js) | Owns the storage, runs the bots, and serves the api on `ds.sock` |
-| [remote.js](remote.js) | The same api, over the socket. `cli` and flamingo's `fw` use this. It starts the daemon if it is not up |
-| [socket.js](socket.js) | How a command and the daemon talk: one JSON message per line |
+| [lib/runtime.js](lib/runtime.js) | The api over [packs](packs/README.md), [tasks](tasks/README.md) and [cap](cap/README.md), in one process. The daemon runs this |
+| [lib/daemon.js](lib/daemon.js) | Owns the storage, runs the bots, and serves the api on `ds.sock` |
+| [lib/datashell.js](lib/datashell.js) | The same api, over the socket. `cli` and flamingo's `fw` use this. It starts the daemon if it is not up |
+| [lib/socket.js](lib/socket.js) | How a command and the daemon talk: one JSON message per line |
 
 Over the socket one call differs: `bot.run(name)` starts the bot inside the daemon and returns
 `see(name)` as soon as it runs. `bot.attach(name, print)` is the one that stays: it returns

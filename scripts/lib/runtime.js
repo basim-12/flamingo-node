@@ -1,10 +1,8 @@
-const process = require('bare-process')
-const packs = require('./packs')
-const { decode } = require('./reference')
-const tasks = require('./tasks')
+const packs = require('../packs')
+const { decode } = require('../reference')
+const tasks = require('../tasks')
 
 module.exports = runtime
-runtime.foreground = foreground
 
 async function runtime (root) {
   const pkgs = await packs(root)
@@ -41,18 +39,5 @@ async function runtime (root) {
     await drive.close()
     for (const bot of bots.list()) if (decode((await bots.see(bot)).drive).id === id) return bots.drop(bot)
     await pkgs.drop(name)
-  }
-}
-
-// Ctrl+C stops watching the bot, not the bot, and settles with `detached`
-async function foreground ({ done, detached }) {
-  const keep_alive = setInterval(() => {}, 1 << 30)
-  try {
-    return await new Promise((resolve, reject) => {
-      process.once('SIGINT', () => resolve(detached))
-      done.then(resolve, reject)
-    })
-  } finally {
-    clearInterval(keep_alive)
   }
 }

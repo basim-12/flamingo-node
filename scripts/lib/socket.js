@@ -1,6 +1,6 @@
 const { createConnection } = require('bare-pipe')
 
-// DESIGN.md#the-daemon
+// ../DESIGN.md#the-daemon
 
 function open (path) {
   return new Promise((resolve, reject) => {

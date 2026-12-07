@@ -3,10 +3,10 @@ const path = require('bare-path')
 const process = require('bare-process')
 const { createServer } = require('bare-pipe')
 const runtime = require('./runtime')
-const { describe } = require('./tasks')
+const { describe } = require('../tasks')
 const { open, send, receive } = require('./socket')
 
-// DESIGN.md#the-daemon
+// ../DESIGN.md#the-daemon
 main()
 
 async function main () {

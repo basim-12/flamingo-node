@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "description": "Named drives, the bots that run from them, and the capabilities and sandbox they run under",
-  "main": "index.js",
+  "main": "lib/datashell.js",
   "bin": {
-    "cli": "cli.js"
+    "cli": "bin.js"
   },
   "dependencies": {
     "acorn": "8.18.0",

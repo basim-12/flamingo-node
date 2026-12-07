@@ -180,7 +180,7 @@ A message is `{ head, refs, type, data, meta }`:
 
 ## The prepared image
 
-`require('datashell').sandbox` is a second, older module ([index.js](index.js)). It runs one
+`require('datashell/sandbox')` is a second, older module ([index.js](index.js)). It runs one
 prepared image under Docker. flamingo's `lib/flamingo.js` uses it to start its Docker
 container.
 
