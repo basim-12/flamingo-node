@@ -16,12 +16,12 @@ const os = require('bare-os')
 const path = require('bare-path')
 const process = require('bare-process')
 const { spawn } = require('bare-subprocess')
-const packs = require('./lib/node_modules/pkg')
-const reference = require('./lib/node_modules/ref/datlink')
+const pkg = require('./lib/node_modules/pkg')
+const datlink = require('./lib/node_modules/ref/datlink')
 
-// the storage folder's name, from the one place it is defined
-const storage = path.basename(require('./lib/datashell').STORAGE)
-const tasks = require('./lib/node_modules/job')
+// the cli keeps everything in ~/.ds, and HOME is the throwaway folder here
+const storage = '.ds'
+const job = require('./lib/node_modules/job')
 const runtime = require('./lib/runtime')
 
 const repo = path.join(__dirname, '..')
@@ -380,21 +380,21 @@ test('pkg -<name> deletes a package', async t => {
   t.is((await cli('pkg', '+by-name', 'sample')).code, 0, 'name is free again')
 })
 
-// The pkg commands are a thin layer over the packs module (packs/README.md), which
+// The pkg commands are a thin layer over the pkg module (lib/node_modules/pkg/README.md), which
 // works on its own. Here is the same import, export and delete, called as functions.
-test('packs module: package operations as plain functions', async t => {
-  const pkgs = await packs(path.join(home, 'packs-api'))
+test('pkg module: package operations as plain functions', async t => {
+  const pkgs = await pkg(path.join(home, 'pkg-api'))
   const link = await pkgs.create('code', sample)
   t.alike(pkgs.list(), ['code'], 'registered')
   t.is(pkgs.info(link), pkgs.info('code'), 'info takes the name or the link')
   const name = Object.keys(files_of(sample))[0]
   for (const each of ['code', link]) {
     const drive = await pkgs.get(each)
-    t.is(await reference.of(drive), link, 'get opens the drive at that revision')
+    t.is(await datlink.of(drive), link, 'get opens the drive at that revision')
     t.is((await drive.get('/' + name)).toString(), files_of(sample)[name], 'and reads it with its own get')
     await drive.close()
   }
-  const folder = await pkgs.export('code', path.join(home, 'packs-api-export'))
+  const folder = await pkgs.export('code', path.join(home, 'pkg-api-export'))
   t.alike(files_of(folder), files_of(sample), 'exported')
   t.is(await pkgs.create('x', './sample').catch(err => err.message), 'Not an absolute path: ./sample', 'the caller makes a path absolute')
   await pkgs.drop('code')
@@ -444,12 +444,12 @@ test('cap module: grant, see, revoke', async t => {
   t.ok((await cli('cap', 'bare-fs')).out.includes('Granted: no'), 'and it is gone again')
 })
 
-// The bot commands are a thin layer over the tasks module (tasks/README.md), built
-// on packs. A bot runs in this process: start it, it saves data to its drive, stop it,
+// The bot commands are a thin layer over the job module (lib/node_modules/job/README.md),
+// built on pkg. A bot runs in this process: start it, it saves data to its drive, stop it,
 // and the bot now points at the revision with that data.
-test('tasks module: start a bot, let it save, stop it', async t => {
-  const pkgs = await packs(path.join(home, 'tasks-api'))
-  const bots = await tasks(pkgs)
+test('job module: start a bot, let it save, stop it', async t => {
+  const pkgs = await pkg(path.join(home, 'job-api'))
+  const bots = await job(pkgs)
   await pkgs.create('code', sample)
   const created = await bots.create('hello', 'code/generate')
 
@@ -460,7 +460,7 @@ test('tasks module: start a bot, let it save, stop it', async t => {
   t.absent(seen.running, 'stopped')
 
   t.not(seen.drive, created, 'moved to a newer revision')
-  const folder = await bots.export('hello', path.join(home, 'tasks-api-export'))
+  const folder = await bots.export('hello', path.join(home, 'job-api-export'))
   t.is(fs.readFileSync(path.join(folder, 'data.txt'), 'utf8'), 'saved while running')
   await bots.close()
   await pkgs.close()
@@ -478,8 +478,8 @@ test("on('exit', listener) keeps a bot running and runs the listener at the end"
     '}'
   ].join('\n') + '\n')
   fs.writeFileSync(path.join(code, 'generate.js'), 'module.exports = async function () {}\n')
-  const pkgs = await packs(path.join(home, 'listener-api'))
-  const bots = await tasks(pkgs)
+  const pkgs = await pkg(path.join(home, 'listener-api'))
+  const bots = await job(pkgs)
   await pkgs.create('listener-code', code)
   await bots.create('ivy', 'listener-code/generate')
 
@@ -506,8 +506,8 @@ test('require.resolve() in index.js fails, and does not stop the process', async
     '}'
   ].join('\n') + '\n')
   fs.writeFileSync(path.join(code, 'generate.js'), 'module.exports = async function () {}\n')
-  const pkgs = await packs(path.join(home, 'resolve-api'))
-  const bots = await tasks(pkgs)
+  const pkgs = await pkg(path.join(home, 'resolve-api'))
+  const bots = await job(pkgs)
   await pkgs.create('resolve-code', code)
   await bots.create('rex', 'resolve-code/generate')
 
@@ -519,8 +519,8 @@ test('require.resolve() in index.js fails, and does not stop the process', async
   await pkgs.close()
 })
 
-// cli.js only reads the command line; the work is in lib/runtime.js (one api over packs and
-// tasks), so another command line tool can do the same things to the same storage without
+// cli.js only reads the command line; the work is in lib/runtime.js (one api over pkg and
+// bot), so another command line tool can do the same things to the same storage without
 // going through argument parsing. Here is a package, a bot, its run and its log, as calls.
 test('runtime module: the cli as plain functions', async t => {
   const ds = await runtime(path.join(home, 'runtime-api'))

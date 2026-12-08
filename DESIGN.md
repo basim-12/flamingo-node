@@ -12,8 +12,8 @@ business, so there is no command for it.
 ## Where the node runs
 
 The node runs in a container that [flamingo-docker](https://github.com/playproject-io/flamingo-docker)
-builds, started through datashell's sandbox module (`require('datashell/sandbox')`). That
-is why Docker is a prerequisite.
+builds, started through datashell's older Docker module
+(`require('datashell/lib/node_modules/sandbox/docker')`). That is why Docker is a prerequisite.
 
 ## Runtimes
 

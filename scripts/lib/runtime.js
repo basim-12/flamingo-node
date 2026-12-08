@@ -1,12 +1,12 @@
-const packs = require('pkg')
+const pkg = require('pkg')
 const { decode } = require('ref/datlink')
-const tasks = require('bot')
+const bot = require('bot')
 
 module.exports = runtime
 
 async function runtime (root) {
-  const pkgs = await packs(root)
-  const bots = await tasks(pkgs)
+  const pkgs = await pkg(root)
+  const bots = await bot(pkgs)
 
   return {
     root: pkgs.root,
@@ -37,7 +37,7 @@ async function runtime (root) {
     const drive = await pkgs.get(name)
     const { id } = drive
     await drive.close()
-    for (const bot of bots.list()) if (decode((await bots.see(bot)).drive).id === id) return bots.drop(bot)
+    for (const each of bots.list()) if (decode((await bots.see(each)).drive).id === id) return bots.drop(each)
     await pkgs.drop(name)
   }
 }

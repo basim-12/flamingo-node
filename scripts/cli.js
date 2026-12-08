@@ -2,7 +2,6 @@
 const path = require('bare-path')
 const process = require('bare-process')
 const datashell = require('datashell')
-const { foreground, STORAGE } = datashell
 const { describe } = require('./lib/node_modules/bot')
 
 const NAME = /^[a-zA-Z0-9][a-zA-Z0-9_-]*$/
@@ -24,7 +23,7 @@ Details: scripts/README.md#specifiers`
 async function main () {
   const cmd = parse(process.argv.slice(2))
   if (cmd.action === 'help') return console.log(usage)
-  const ds = await datashell(STORAGE)
+  const ds = await datashell()
   try {
     const result = await command(ds, cmd, process.cwd())
     console.log(result.done ? await foreground(result) : result)
@@ -109,6 +108,19 @@ function absolute (spec, cwd) {
 
 async function listing (names, show) {
   return (await Promise.all(names.map(show))).join('\n\n')
+}
+
+// Ctrl+C stops watching the bot, not the bot, and settles with `detached`
+async function foreground ({ done, detached }) {
+  const keep_alive = setInterval(() => {}, 1 << 30)
+  try {
+    return await new Promise((resolve, reject) => {
+      process.once('SIGINT', () => resolve(detached))
+      done.then(resolve, reject)
+    })
+  } finally {
+    clearInterval(keep_alive)
+  }
 }
 
 main()

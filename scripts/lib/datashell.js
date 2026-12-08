@@ -8,8 +8,6 @@ const { open, send, receive } = require('./socket')
 const STORAGE = path.join(os.homedir(), '.ds')
 
 module.exports = datashell
-datashell.STORAGE = STORAGE
-datashell.foreground = foreground
 
 // ../DESIGN.md#the-daemon
 async function datashell (root = STORAGE) {
@@ -64,18 +62,5 @@ async function connect (root) {
       if (attempt === 100) throw new Error('The datashell daemon did not start')
       await new Promise(resolve => setTimeout(resolve, 50))
     }
-  }
-}
-
-// Ctrl+C stops watching the bot, not the bot, and settles with `detached`
-async function foreground ({ done, detached }) {
-  const keep_alive = setInterval(() => {}, 1 << 30)
-  try {
-    return await new Promise((resolve, reject) => {
-      process.once('SIGINT', () => resolve(detached))
-      done.then(resolve, reject)
-    })
-  } finally {
-    clearInterval(keep_alive)
   }
 }

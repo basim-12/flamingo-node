@@ -7,7 +7,7 @@ How the `cli` command is put together. How to use it is in [README.md](README.md
 | File | Runs under | What it does |
 | --- | --- | --- |
 | [bin.js](bin.js) | Node | What the `cli` command points at (`package.json#bin`). Starts Bare with `bare-runtime`, the runtime npm installed, so `bare` does not have to be on `PATH`, and hands it the command line |
-| [cli.js](cli.js) | Bare | Reads the command line, makes relative paths absolute against the folder the command was typed in, calls the api through `datashell(STORAGE)`, and prints the result |
+| [cli.js](cli.js) | Bare | Reads the command line, makes relative paths absolute against the folder the command was typed in, calls the api through `datashell()`, and prints the result. Ctrl+C while it watches a bot stops watching and leaves the bot running |
 
 ## The package
 
@@ -17,25 +17,21 @@ installs it with `npm install ./scripts --save`. `require('datashell')` gives on
 
 ```js
 const datashell = require('datashell')
-const api = await datashell(datashell.STORAGE) // or another storage folder
+const api = await datashell() // or datashell(root) for another storage folder
 ```
 
-| | |
-| --- | --- |
-| `datashell(root)` | the api in [the daemon](#the-daemon), over its socket. Starts the daemon if it is not up. `root` is the storage folder, `datashell.STORAGE` unless given |
-| `datashell.STORAGE` | the default storage folder, `~/.ds` |
-| `datashell.foreground({ done, detached })` | waits for `done`, and settles with `detached` on Ctrl+C, which stops watching the bot but leaves it running |
+It returns the api in [the daemon](#the-daemon), over its socket, and starts the daemon if it
+is not up. `root` is the storage folder, `~/.ds` unless given.
 
-`require('datashell/sandbox')` is the Docker module flamingo starts its container with
-([sandbox/README.md](lib/node_modules/sandbox/README.md#the-prepared-image)). It is a path into the package
-rather than part of `datashell`, because it runs under Node and `lib/datashell.js` only under
-Bare.
+flamingo starts its container with the older Docker module,
+`require('datashell/lib/node_modules/sandbox/docker')`
+([sandbox/README.md](lib/node_modules/sandbox/README.md#the-prepared-image)), because it runs
+under Node and `lib/datashell.js` only under Bare.
 
 ## The modules
 
-Everything the daemon uses is a module in [lib/node_modules](lib/node_modules), so the files in
-`lib` require each one by its name, like `require('pkg')`, and each module requires the others
-the same way.
+The parts of datashell are modules in [lib/node_modules](lib/node_modules), so they are
+required by name, like `require('pkg')`, from `lib` and from each other.
 
 | Module | What it does |
 | --- | --- |
@@ -43,7 +39,7 @@ the same way.
 | [bot](lib/node_modules/bot/README.md) | bots, the `cli bot` commands. For now it gives the api of `job` |
 | [job](lib/node_modules/job/README.md) | runs the code in a bot's drive |
 | [cap](lib/node_modules/cap/README.md) | which modules code from a drive may `require`, the `cli cap` commands |
-| [sandbox](lib/node_modules/sandbox/README.md) | the microVM code from a drive runs commands in |
+| [sandbox](lib/node_modules/sandbox/README.md) | the microVM a bot's code runs commands in, and the older Docker module flamingo uses |
 | [ref](lib/node_modules/ref/README.md) | `datlink.js`, which reads and writes `dat://` references |
 | [json](lib/node_modules/json/README.md) | reads and writes datashell's json files |
 | [mirror](lib/node_modules/mirror/README.md) | copies a folder into a drive and back |
