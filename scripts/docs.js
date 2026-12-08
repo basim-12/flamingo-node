@@ -495,9 +495,9 @@ test("on('exit', listener) keeps a bot running and runs the listener at the end"
   await pkgs.close()
 })
 
-// require.resolve() while index.js runs is refused, and the refused lookup must not stop
-// the process once the bot's drive is closed.
-test('require.resolve() in index.js fails, and does not stop the process', async t => {
+// require is only read ahead when it is called with its name written out, so
+// require.resolve() is refused before the bot's code runs, and says where it is.
+test('require.resolve() in index.js is refused before the bot runs', async t => {
   const code = path.join(home, 'resolve-code')
   fs.mkdirSync(code)
   fs.writeFileSync(path.join(code, 'index.js'), [
@@ -511,10 +511,9 @@ test('require.resolve() in index.js fails, and does not stop the process', async
   await pkgs.create('resolve-code', code)
   await bots.create('rex', 'resolve-code/generate')
 
-  await (await bots.run('rex', () => {})).done
-  t.is(await bots.log('rex'), 'UNEXPECTED_PROMISE', 'the lookup is refused')
-  await new Promise(resolve => setTimeout(resolve, 500))
-  t.pass('the process is still running after the drive closed')
+  const refused = await bots.run('rex', () => {}).catch(err => err.message)
+  t.is(refused, "drive:///index.js line 2: require can only be called as require('<name>'), with the name written out")
+  t.absent((await bots.see('rex')).running, 'the bot never started')
   await bots.close()
   await pkgs.close()
 })

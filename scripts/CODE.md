@@ -29,8 +29,8 @@ with the bot's own drive and `{ on, log }`.
 | `Bare` | the daemon's own `Bare` object |
 
 Not there: `process`, `fetch`, `TextEncoder`, and any module other than the four above, whatever
-is granted. How `require` and `import()` work is in [`require`](#require).
-`require.resolve()` and `require.addon()` throw `UNEXPECTED_PROMISE`.
+is granted. How `require` and `import()` work is in [`require`](#require), which is also why
+`require.resolve()` and `require.addon()` are refused.
 
 `console.log` prints into the daemon, which no terminal shows. `log(line)` is what the bot's log
 and `cli bot <name> --run --attach` show.
@@ -75,10 +75,10 @@ module.exports = async function (drive, options) {
 For a bot's `index.js` and a generator, we read every file the code requires before it runs,
 and the files those require, into memory. So `require` returns at once.
 
-This needs the name written out, like `require('./lib/page.js')`. A name worked out while the
-code runs, like `const name = './lib/page.js'; require(name)`, works only for a module we hand
-the code, such as `bare-path`. For a file in the drive, or a module that wasn't granted, it
-throws `UNEXPECTED_PROMISE`, because reading the drive takes time and `require` can't wait.
+This needs the name written out, like `require('./lib/page.js')`. Any other use of `require`,
+like `const req = require`, `require(name)` or `require.resolve(...)`, is refused before the
+code runs, with `drive:///<file> line <n>: require can only be called as require('<name>'), with
+the name written out`. `typeof require` is fine.
 
 `import()` is refused, because it would load code we never checked. A file that uses it doesn't
 run, and gives `Dynamic import is disabled: drive:///<file>`.

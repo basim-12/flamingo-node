@@ -14,7 +14,7 @@ async function runtime (root) {
     pkg: {
       list: pkgs.list,
       info: pkgs.info,
-      create: pkgs.create,
+      create: (name, spec) => pkgs.create(name, spec, { generate: bots.generate }),
       export: pkgs.export,
       drop: drop_pkg
     },

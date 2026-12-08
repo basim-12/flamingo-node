@@ -37,7 +37,7 @@ required by name, like `require('pkg')`, from `lib` and from each other.
 | --- | --- |
 | [pkg](lib/node_modules/pkg/README.md) | named drives, the `cli pkg` commands |
 | [bot](lib/node_modules/bot/README.md) | bots, the `cli bot` commands. For now it gives the api of `job` |
-| [job](lib/node_modules/job/README.md) | runs the code in a bot's drive |
+| [job](lib/node_modules/job/README.md) | loads and runs the code in a drive: a bot's `index.js`, and generators for `pkg` |
 | [cap](lib/node_modules/cap/README.md) | which modules code from a drive may `require`, the `cli cap` commands |
 | [sandbox](lib/node_modules/sandbox/README.md) | the microVM a bot's code runs commands in, and the older Docker module flamingo uses |
 | [ref](lib/node_modules/ref/README.md) | `datlink.js`, which reads and writes `dat://` references |
