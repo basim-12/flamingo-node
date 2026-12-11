@@ -39,10 +39,6 @@ function run (program, args, cwd) {
   })
 }
 
-function drive_of (result) {
-  return result.out.match(/^Drive: (\S+)$/m)[1]
-}
-
 async function export_pkg (name, kind = 'pkg') {
   const folder = path.join(home, 'export-' + ++export_count)
   await cli(kind, name, folder)
@@ -93,7 +89,7 @@ test('fw up --shutdown says so when no node has been started', async t => {
 test('the flamingo drive carries the code and the pinned docker dependency', async t => {
   const created = await cli('pkg', '+flamingo-node', './lib/build.js')
   t.is(created.code, 0, created.err)
-  code_link = drive_of(created)
+  code_link = created.out.match(/^Revision: (\S+)$/m)[1]
   const folder = await export_pkg('flamingo-node')
   t.alike(fs.readdirSync(folder).sort(), ['flamingo-docker', 'generate.js', 'index.js', 'package.json'])
   t.alike(fs.readdirSync(path.join(folder, 'flamingo-docker')).sort(),

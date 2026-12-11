@@ -17,7 +17,7 @@ const path = require('bare-path')
 const process = require('bare-process')
 const { spawn } = require('bare-subprocess')
 const pkg = require('./lib/node_modules/pkg')
-const datlink = require('./lib/node_modules/ref/datlink')
+const { encode, decode } = require('./lib/node_modules/ref/datlink')
 
 // the cli keeps everything in ~/.ds, and HOME is the throwaway folder here
 const storage = '.ds'
@@ -84,6 +84,11 @@ function drive_of (result) {
   return result.out.match(/^Drive: (\S+)$/m)[1]
 }
 
+// The Revision line of the same output: the datlink of the drive as it is now.
+function revision_of (result) {
+  return result.out.match(/^Revision: (\S+)$/m)[1]
+}
+
 function count (text, part) {
   return text.split(part).length - 1
 }
@@ -122,15 +127,15 @@ test('pkg --help prints the usage and links the specifier details', async t => {
   t.ok(fs.readFileSync(path.join(repo, 'scripts', 'README.md'), 'utf8').includes('\n## Specifiers\n'), 'the linked section exists')
 })
 
-// A folder becomes a named drive. The printed reference pins that exact revision,
-// and listing or inspecting the package shows the same reference.
+// A folder becomes a named drive. The name points at the drive, dat://<id>, and the
+// printed revision pins what it is now; listing or inspecting the package shows the same.
 test('pkg +<name> <folder> imports a folder as a named drive', async t => {
   const created = await cli('pkg', '+sample', sample)
   t.is(created.code, 0, created.err)
-  code_link = drive_of(created)
-  t.ok(code_link.startsWith('dat://'), 'prints a dat:// reference')
-  t.is(drive_of(await cli('pkg')), code_link, 'listed')
-  t.is(drive_of(await cli('pkg', 'sample', '--see')), code_link, 'inspected')
+  code_link = revision_of(created)
+  t.is(drive_of(created), `dat://${parts_of(code_link).id}`, 'the name points at the drive, dat://<id>')
+  t.is(revision_of(await cli('pkg')), code_link, 'listed')
+  t.is(revision_of(await cli('pkg', 'sample', '--see')), code_link, 'inspected')
 })
 
 // Names are how everything else refers to a drive, so they must be unique and simple.
@@ -147,10 +152,18 @@ test('pkg <name> <folder> exports the files', async t => {
   t.is((await cli('pkg', 'sample', folder)).code, 1, 'existing folder refused')
 })
 
-// The same drive can be named three ways: package name, full dat:// reference, or
-// drive id. Copying through any of them gives a new drive with the same files.
-test('copy specifiers: package name, dat:// reference, drive id', async t => {
-  const specs = { 'by-name': 'sample', 'by-link': code_link, 'by-id': parts_of(code_link).id }
+// The same drive can be named many ways: package name, a datlink in any of its forms, a
+// name in the place of the id, or the drive id. Copying through any of them gives a new
+// drive with the same files.
+test('copy specifiers: package name, datlink, drive id', async t => {
+  const { length, fork, id } = parts_of(code_link)
+  const specs = {
+    'by-name': 'sample',
+    'by-link': code_link,
+    'by-short-link': `dat://${id}`,
+    'by-pinned-name': `${length}.${fork}.sample`,
+    'by-id': id
+  }
   for (const [name, spec] of Object.entries(specs)) {
     const result = await cli('pkg', '+' + name, spec)
     t.is(result.code, 0, result.err)
@@ -158,15 +171,15 @@ test('copy specifiers: package name, dat:// reference, drive id', async t => {
   }
 })
 
-// A reference is a promise about content. If the hash or length doesn't match what
-// is stored, the CLI refuses rather than silently using something else.
-test('a dat:// reference must match exactly', async t => {
+// A datlink with a hash is a promise about content. If the hash or length doesn't match
+// what is stored, the CLI refuses rather than silently using something else.
+test('a datlink must match exactly', async t => {
   const { length, fork, id, hash } = parts_of(code_link)
   const wrong_hash = `dat://${length}.${fork}.${id}.${'0'.repeat(64)}`
   const wrong_length = `dat://${Number(length) + 5}.${fork}.${id}.${hash}`
   t.is((await cli('pkg', '+x', wrong_hash)).err, 'Drive hash mismatch')
-  t.is((await cli('pkg', '+x', wrong_length)).err, 'Referenced drive revision is unavailable')
-  t.ok((await cli('pkg', '+x', 'dat://not-a-reference')).err.startsWith('Invalid dat:// reference'), 'malformed reference refused')
+  t.is((await cli('pkg', '+x', wrong_length)).err, 'Drive revision is unavailable')
+  t.is((await cli('pkg', '+x', 'dat://not-a-datlink')).err, 'Invalid datlink: dat://not-a-datlink', 'malformed datlink refused')
   t.is((await cli('pkg', '+x', './no-such-folder')).err, `No such file or folder: ${path.join(repo, 'no-such-folder')}`)
 })
 
@@ -221,8 +234,8 @@ test('bot +<name> <generator> creates a stopped bot', async t => {
 })
 
 // bot.json tells the CLI what to run. The CLI writes it itself, not the generator:
-// the pinned reference of the drive the generator came from, plus its index.js.
-// The code can't change under a bot without its reference changing.
+// the pinned datlink of the drive the generator came from, plus its index.js.
+// The code can't change under a bot without its datlink changing.
 test('bot.json pins the code the bot runs', async t => {
   const folder = await export_pkg('alice', 'bot')
   t.alike(fs.readdirSync(folder).sort(), ['bot.json', 'config.json'])
@@ -238,7 +251,7 @@ test('bot +<name> <drive> uses a drive that already has a bot.json', async t => 
   t.is((await cli('pkg', '+carol-config', folder)).code, 0)
   const result = await cli('bot', '+carol', 'carol-config')
   t.is(result.code, 0, result.err)
-  t.is(drive_of(result), drive_of(await cli('pkg', 'carol-config')))
+  t.is(drive_of(result), revision_of(await cli('pkg', 'carol-config')))
 })
 
 // A local folder can be a bot too, if it has a bot.json: it is imported into a new drive,
@@ -353,7 +366,7 @@ test('bot registration is refused when it would clash', async t => {
   const alice = drive_of(await cli('bot', 'alice'))
   t.is((await cli('bot', '+alice', 'sample/generate?ask=no')).err, 'Bot already exists: alice')
   t.is((await cli('bot', '+dave', 'carol-config')).err, 'That drive is already the drive of bot: carol', 'by package name')
-  t.is((await cli('bot', '+dave', alice)).err, taken, 'by dat:// reference')
+  t.is((await cli('bot', '+dave', alice)).err, taken, 'by datlink')
   t.is((await cli('bot', '+dave', parts_of(alice).id)).err, taken, 'by drive id')
   t.is((await cli('bot', '+dave', 'by-link')).err, missing)
   t.is((await cli('bot', '+dave', sample)).err, missing, 'a local folder without bot.json')
@@ -367,7 +380,7 @@ test('bot -<name> deletes the bot and its drive, keeping the code', async t => {
   t.is((await cli('bot', '-alice')).out, 'Deleted: alice')
   t.is((await cli('bot', 'alice')).err, 'Unknown bot: alice')
   t.is((await cli('pkg', '+gone', id)).err, `Unknown package or source: ${id}`, 'its drive is gone too')
-  t.is(drive_of(await cli('pkg', 'sample')), code_link, 'code package kept')
+  t.is(revision_of(await cli('pkg', 'sample')), code_link, 'code package kept')
 })
 
 // Deleting a package removes it and its local data, freeing the name. Once the data is
@@ -386,11 +399,12 @@ test('pkg module: package operations as plain functions', async t => {
   const pkgs = await pkg(path.join(home, 'pkg-api'))
   const link = await pkgs.create('code', sample)
   t.alike(pkgs.list(), ['code'], 'registered')
-  t.is(pkgs.info(link), pkgs.info('code'), 'info takes the name or the link')
+  t.is(await pkgs.info(link), await pkgs.info('code'), 'info takes the name or the datlink')
+  const revision = (await pkgs.info('code')).match(/^Revision: (\S+)$/m)[1]
   const name = Object.keys(files_of(sample))[0]
-  for (const each of ['code', link]) {
+  for (const each of ['code', link, revision]) {
     const drive = await pkgs.get(each)
-    t.is(await datlink.of(drive), link, 'get opens the drive at that revision')
+    t.is(await pkgs.datlink(drive), revision, 'get opens the drive, at the revision a datlink names')
     t.is((await drive.get('/' + name)).toString(), files_of(sample)[name], 'and reads it with its own get')
     await drive.close()
   }
@@ -400,6 +414,18 @@ test('pkg module: package operations as plain functions', async t => {
   await pkgs.drop('code')
   t.alike(pkgs.list(), [], 'removed')
   await pkgs.close()
+})
+
+// A datlink names a drive, or one revision of it (lib/node_modules/ref/README.md), and
+// turns into its parts and back, as a string or as bytes.
+test('ref module: a datlink in every form, as a string and as bytes', async t => {
+  const { length, fork, id, hash } = parts_of(code_link)
+  const forms = [code_link + '/generate.js?ask=no#first', `dat://${length}.${fork}.${id}`, `dat://${fork}.${id}`, `dat://${id}`, 'my-app/generate?ask=no', `${length}.${fork}.my-app`]
+  for (const form of forms) t.is(encode(decode(form)), form, form)
+  const ref = decode(code_link + '/generate.js?ask=no#first')
+  t.alike(ref, { length: Number(length), fork: Number(fork), id, hash, path: '/generate.js', env: { ask: 'no' }, arg: 'first' }, 'its parts')
+  t.alike(decode(encode(ref, 'binary')), ref, 'as bytes, the same parts')
+  t.exception(() => encode(decode('my-app'), 'binary'), /Only a drive id has a binary datlink/, 'a name has no bytes')
 })
 
 // A drive may require the runtime (bare-fs, bare-path, bare-subprocess, ...) and whatever

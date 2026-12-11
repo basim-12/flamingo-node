@@ -17,8 +17,8 @@ const usage = `Usage:
   cli cap [--expand] | cli cap <name>
   cli cap +<name> | cli cap -<name>
 
-<specifier> is a local folder or file, a package name, a drive id or a dat://
-reference; add /<file> to run a generator from a drive.
+<specifier> is a local folder or file, a package name, a drive id or a datlink;
+add /<file> to run a generator from a drive.
 Details: scripts/README.md#specifiers`
 async function main () {
   const cmd = parse(process.argv.slice(2))

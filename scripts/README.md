@@ -10,8 +10,9 @@ it in full. 📦 marks a command that works. The words these readmes use are exp
 ## Packages
 
 A package is a name for a drive. A drive is addressed by its public key, which stays the
-same when its files change; only the `dat://` reference, which also names one revision,
-moves on. The key is a long string, so the name is what you type. In full:
+same when its files change; a [datlink](lib/node_modules/ref/README.md), `dat://<id>`, names
+it, and a datlink with a length and a hash names one revision of it. The key is a long string,
+so the name is what you type. In full:
 [pkg/README.md](lib/node_modules/pkg/README.md).
 
 | Command | What it does | |
@@ -19,7 +20,7 @@ moves on. The key is a long string, so the name is what you type. In full:
 | `cli pkg` | List every package | 📦 |
 | `cli pkg +<name> <specifier>` | Make a new package from a folder, a drive, or a generator | 📦 |
 | `cli pkg <name> --import=<specifier>` | The same, written as one flag | 📦 |
-| `cli pkg <name>`, or `--see` after it | Its name and its drive's `dat://` reference | 📦 |
+| `cli pkg <name>`, or `--see` after it | Its name, the datlink of its drive, and of the drive's revision now | 📦 |
 | `cli pkg <name> <dirpath>` | Copy its files into a new folder | 📦 |
 | `cli pkg <name> --export=<dirpath>` | The same, written as one flag | 📦 |
 | `cli pkg -<name>` | Delete it and its drive's data | 📦 |
@@ -97,14 +98,15 @@ specifier. Each kind either copies, or, with a file path after it, runs that fil
 | Kind | Copies | Runs a generator |
 | --- | --- | --- |
 | a local path | a folder: `./demo` | a file: `./lib/build.js` |
-| a `dat://` reference | `dat://3.0.8eny….b81d…` | `dat://3.0.8eny….b81d…/generate` |
-| a name: a package name or a drive id | `demo`, or `8enyhokh…qfyy` | `demo/generate`, or `8enyhokh…qfyy/generate` |
+| a datlink | `dat://8eny…`, or `dat://3.0.8eny….b81d…` | `dat://3.0.8eny….b81d…/generate` |
+| a name: a package name or a drive id | `demo`, `3.0.demo`, or `8enyhokh…qfyy` | `demo/generate`, or `8enyhokh…qfyy/generate` |
 
 - **A local path** starts with `./`, `../` or `/`, so a plain name is never a folder.
-- **A `dat://` reference** names one exact revision, and its hash is checked.
-- **A package name** stands for the revision the package records. **A drive id** of a
-  registered package does the same; the id of any other drive here stands for that drive's
-  latest revision on this machine.
+- **A datlink** names a drive, as it is now, or one revision of it when it has a length. A hash
+  in it is checked. The forms are in [ref/README.md](lib/node_modules/ref/README.md#the-forms).
+- **A package name** stands for its drive as it is now, and can take a fork and a length in
+  front, like a datlink: `3.0.demo` is revision 3. **A drive id** stands for that drive as it
+  is now on this machine.
 - Every drive named must already be on this machine.
 - `?key=value` after a generator path becomes its options, for example
   `demo/generate?ask=no`, and `.js` may be left off the file name.

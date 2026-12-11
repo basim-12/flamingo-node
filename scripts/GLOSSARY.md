@@ -24,8 +24,8 @@ connections.
 **cap**: any module that is not a builtin, for example `bare-fs`. Code gets a cap only after
 it has been granted.
 
-**code drive**: the drive that holds a bot's code. The `dat://` reference in `bot.json` names
-it.
+**code drive**: the drive that holds a bot's code. The datlink in `bot.json` names it, at one
+revision.
 
 **command**: a program and its arguments that a bot's `index.js` runs inside the microVM,
 through `sandbox`. For example `sandbox.run('ls', ['/app'])`.
@@ -34,9 +34,10 @@ through `sandbox`. For example `sandbox.run('ls', ['/app'])`.
 Every `cli` command talks to it. It starts by itself and stops when no command and no bot
 needs it.
 
-**`dat://` reference**: `dat://<length>.<fork>.<id>.<hash>`. It names a drive and one revision
-of it, and that revision's hash is checked when it is opened. The
-[ref](lib/node_modules/ref/README.md) module reads and writes one.
+**datlink**: `dat://<id>` names a drive, and `dat://<length>.<fork>.<id>.<hash>` names one
+revision of it, whose hash is checked when it is opened. The forms in between, and a pack name
+in the place of the id, are in the [ref](lib/node_modules/ref/README.md) module, which reads
+and writes one.
 
 **drive**: a Hyperdrive, a set of files stored as data, with its own id.
 
@@ -79,7 +80,7 @@ machine's files or network.
 inside a microVM, to prepare what the bot needs.
 
 **specifier**: what follows the name in `cli pkg +<name>` and `cli bot +<name>`: a local path,
-a `dat://` reference, or a package name or drive id. The forms are in
+a datlink, or a package name or drive id. The forms are in
 [README.md](README.md#specifiers).
 
 **storage folder**: `~/.ds`, where datashell keeps everything it stores.
