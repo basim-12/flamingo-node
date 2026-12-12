@@ -3,6 +3,7 @@ const path = require('bare-path')
 const process = require('bare-process')
 const datashell = require('datashell')
 const { describe } = require('./lib/node_modules/bot')
+const { describe: describe_pkg } = require('./lib/node_modules/pkg')
 
 const NAME = /^[a-zA-Z0-9][a-zA-Z0-9_-]*$/
 const usage = `Usage:
@@ -70,14 +71,15 @@ async function command (ds, { kind, action, name, source, count }, cwd) {
     return ds.cap.info(name)
   }
   if (kind === 'pkg') {
-    if (action === 'list') return await listing(await ds.pkg.list(), ds.pkg.info) || 'No pkgs.'
-    if (action === 'create') await ds.pkg.create(name, absolute(source, cwd))
-    if (action === 'export') return await ds.pkg.info(name) + '\nExported to: ' + await ds.pkg.export(name, path.resolve(cwd, source))
+    const see = async name => describe_pkg(await ds.pkg.see(name))
+    if (action === 'list') return await listing(await ds.pkg.all(), see) || 'No pkgs.'
+    if (action === 'create') await ds.pkg.add(name, absolute(source, cwd))
+    if (action === 'export') return await see(name) + '\nExported to: ' + await ds.pkg.out(name, path.resolve(cwd, source))
     if (action === 'delete') {
-      await ds.pkg.drop(name)
+      await ds.pkg.del(name)
       return `Deleted: ${name}`
     }
-    return ds.pkg.info(name)
+    return see(name)
   }
   const see = async name => describe(await ds.bot.see(name))
   if (action === 'list') return await listing(await ds.bot.list(), see) || 'No bots.'

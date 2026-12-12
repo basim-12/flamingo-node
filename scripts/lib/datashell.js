@@ -42,7 +42,7 @@ async function datashell (root = STORAGE) {
   return {
     root,
     close: () => socket.end(),
-    pkg: namespace('pkg', ['list', 'info', 'create', 'export', 'drop']),
+    pkg: namespace('pkg', ['add', 'all', 'see', 'out', 'del']),
     cap: namespace('cap', ['list', 'info', 'expand', 'grant', 'revoke']),
     bot: {
       ...namespace('bot', ['list', 'see', 'create', 'build', 'run', 'end', 'log', 'export', 'drop']),

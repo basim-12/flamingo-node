@@ -1,5 +1,4 @@
 const pkg = require('pkg')
-const { decode } = require('ref/datlink')
 const bot = require('bot')
 
 module.exports = runtime
@@ -12,11 +11,12 @@ async function runtime (root) {
     root: pkgs.root,
     close: async () => { await bots.close(); await pkgs.close() },
     pkg: {
-      list: pkgs.list,
-      info: pkgs.info,
-      create: (name, spec) => pkgs.create(name, spec, { generate: bots.generate }),
-      export: pkgs.export,
-      drop: drop_pkg
+      add: (name, spec) => pkgs.add(name, spec, { generate: bots.generate }),
+      all: pkgs.all,
+      see: pkgs.see,
+      out: pkgs.out,
+      // a bot keeps its drive, and what it saved in it
+      del: name => pkgs.del(name, { keep: bots.owner })
     },
     cap: pkgs.caps,
     bot: {
@@ -30,14 +30,5 @@ async function runtime (root) {
       export: bots.export,
       drop: bots.drop
     }
-  }
-
-  // a package that is a bot's drive goes with its bot, so the bot is not left without one
-  async function drop_pkg (name) {
-    const drive = await pkgs.get(name)
-    const { id } = drive
-    await drive.close()
-    for (const each of bots.list()) if (decode((await bots.see(each)).drive).id === id) return bots.drop(each)
-    await pkgs.drop(name)
   }
 }

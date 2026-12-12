@@ -94,11 +94,6 @@ function count (text, part) {
 }
 
 // dat://<length>.<fork>.<id>.<hash>
-function parts_of (link) {
-  const [length, fork, id, hash] = link.slice('dat://'.length).split('.')
-  return { length, fork, id, hash }
-}
-
 function files_of (folder) {
   const files = {}
   for (const name of fs.readdirSync(folder)) files[name] = fs.readFileSync(path.join(folder, name), 'utf8')
@@ -133,7 +128,7 @@ test('pkg +<name> <folder> imports a folder as a named drive', async t => {
   const created = await cli('pkg', '+sample', sample)
   t.is(created.code, 0, created.err)
   code_link = revision_of(created)
-  t.is(drive_of(created), `dat://${parts_of(code_link).id}`, 'the name points at the drive, dat://<id>')
+  t.is(drive_of(created), `dat://${decode(code_link).id}`, 'the name points at the drive, dat://<id>')
   t.is(revision_of(await cli('pkg')), code_link, 'listed')
   t.is(revision_of(await cli('pkg', 'sample', '--see')), code_link, 'inspected')
 })
@@ -156,7 +151,7 @@ test('pkg <name> <folder> exports the files', async t => {
 // name in the place of the id, or the drive id. Copying through any of them gives a new
 // drive with the same files.
 test('copy specifiers: package name, datlink, drive id', async t => {
-  const { length, fork, id } = parts_of(code_link)
+  const { length, fork, id } = decode(code_link)
   const specs = {
     'by-name': 'sample',
     'by-link': code_link,
@@ -174,9 +169,9 @@ test('copy specifiers: package name, datlink, drive id', async t => {
 // A datlink with a hash is a promise about content. If the hash or length doesn't match
 // what is stored, the CLI refuses rather than silently using something else.
 test('a datlink must match exactly', async t => {
-  const { length, fork, id, hash } = parts_of(code_link)
+  const { length, fork, id, hash } = decode(code_link)
   const wrong_hash = `dat://${length}.${fork}.${id}.${'0'.repeat(64)}`
-  const wrong_length = `dat://${Number(length) + 5}.${fork}.${id}.${hash}`
+  const wrong_length = `dat://${length + 5}.${fork}.${id}.${hash}`
   t.is((await cli('pkg', '+x', wrong_hash)).err, 'Drive hash mismatch')
   t.is((await cli('pkg', '+x', wrong_length)).err, 'Drive revision is unavailable')
   t.is((await cli('pkg', '+x', 'dat://not-a-datlink')).err, 'Invalid datlink: dat://not-a-datlink', 'malformed datlink refused')
@@ -198,7 +193,7 @@ test('generator specifiers run a file from a drive', async t => {
   const specs = {
     'gen-name': 'sample/generate?ask=no',
     'gen-link': code_link + '/generate?ask=no',
-    'gen-id': parts_of(code_link).id + '/generate?ask=no'
+    'gen-id': decode(code_link).id + '/generate?ask=no'
   }
   for (const [name, spec] of Object.entries(specs)) {
     const result = await cli('pkg', '+' + name, spec)
@@ -367,7 +362,7 @@ test('bot registration is refused when it would clash', async t => {
   t.is((await cli('bot', '+alice', 'sample/generate?ask=no')).err, 'Bot already exists: alice')
   t.is((await cli('bot', '+dave', 'carol-config')).err, 'That drive is already the drive of bot: carol', 'by package name')
   t.is((await cli('bot', '+dave', alice)).err, taken, 'by datlink')
-  t.is((await cli('bot', '+dave', parts_of(alice).id)).err, taken, 'by drive id')
+  t.is((await cli('bot', '+dave', decode(alice).id)).err, taken, 'by drive id')
   t.is((await cli('bot', '+dave', 'by-link')).err, missing)
   t.is((await cli('bot', '+dave', sample)).err, missing, 'a local folder without bot.json')
   t.is((await cli('bot', '+dave', path.join(sample, 'generate.js'))).err, missing, 'a local generator that writes none')
@@ -376,7 +371,7 @@ test('bot registration is refused when it would clash', async t => {
 
 // Deleting a bot removes its own drive, but never the code it was made from.
 test('bot -<name> deletes the bot and its drive, keeping the code', async t => {
-  const { id } = parts_of(drive_of(await cli('bot', 'alice')))
+  const { id } = decode(drive_of(await cli('bot', 'alice')))
   t.is((await cli('bot', '-alice')).out, 'Deleted: alice')
   t.is((await cli('bot', 'alice')).err, 'Unknown bot: alice')
   t.is((await cli('pkg', '+gone', id)).err, `Unknown package or source: ${id}`, 'its drive is gone too')
@@ -386,21 +381,31 @@ test('bot -<name> deletes the bot and its drive, keeping the code', async t => {
 // Deleting a package removes it and its local data, freeing the name. Once the data is
 // gone the drive is no longer a source: nothing local answers for that id any more.
 test('pkg -<name> deletes a package', async t => {
-  const id = parts_of(drive_of(await cli('pkg', 'by-name'))).id
+  const id = decode(drive_of(await cli('pkg', 'by-name'))).id
   t.is((await cli('pkg', '-by-name')).out, 'Deleted: by-name')
   t.is((await cli('pkg', 'by-name')).code, 1)
   t.is((await cli('pkg', '+gone', id)).err, `Unknown package or source: ${id}`, 'its data is gone too')
   t.is((await cli('pkg', '+by-name', 'sample')).code, 0, 'name is free again')
 })
 
+// carol was made from the package carol-config, so the two share one drive. Deleting the
+// package only frees its name: the bot keeps the drive, and what it saved in it.
+test('pkg -<name> leaves the bot that uses its drive', async t => {
+  const { id } = decode(drive_of(await cli('pkg', 'carol-config')))
+  t.is((await cli('pkg', '-carol-config')).out, 'Deleted: carol-config')
+  t.is((await cli('pkg', 'carol-config')).code, 1, 'the name is gone')
+  t.is(decode(drive_of(await cli('bot', 'carol'))).id, id, 'the bot is still there, with its drive')
+  t.is((await cli('pkg', '+carol-copy', id)).code, 0, 'and the drive still has its data')
+})
+
 // The pkg commands are a thin layer over the pkg module (lib/node_modules/pkg/README.md), which
 // works on its own. Here is the same import, export and delete, called as functions.
 test('pkg module: package operations as plain functions', async t => {
   const pkgs = await pkg(path.join(home, 'pkg-api'))
-  const link = await pkgs.create('code', sample)
-  t.alike(pkgs.list(), ['code'], 'registered')
-  t.is(await pkgs.info(link), await pkgs.info('code'), 'info takes the name or the datlink')
-  const revision = (await pkgs.info('code')).match(/^Revision: (\S+)$/m)[1]
+  const link = await pkgs.add('code', sample)
+  t.alike(pkgs.all(), ['code'], 'registered')
+  const { revision } = await pkgs.see('code')
+  t.alike(await pkgs.see(link), { name: 'code', drive: link, revision }, 'see takes the name or the datlink')
   const name = Object.keys(files_of(sample))[0]
   for (const each of ['code', link, revision]) {
     const drive = await pkgs.get(each)
@@ -408,18 +413,18 @@ test('pkg module: package operations as plain functions', async t => {
     t.is((await drive.get('/' + name)).toString(), files_of(sample)[name], 'and reads it with its own get')
     await drive.close()
   }
-  const folder = await pkgs.export('code', path.join(home, 'pkg-api-export'))
+  const folder = await pkgs.out('code', path.join(home, 'pkg-api-export'))
   t.alike(files_of(folder), files_of(sample), 'exported')
-  t.is(await pkgs.create('x', './sample').catch(err => err.message), 'Not an absolute path: ./sample', 'the caller makes a path absolute')
-  await pkgs.drop('code')
-  t.alike(pkgs.list(), [], 'removed')
+  t.is(await pkgs.add('x', './sample').catch(err => err.message), 'Not an absolute path: ./sample', 'the caller makes a path absolute')
+  await pkgs.del('code')
+  t.alike(pkgs.all(), [], 'removed')
   await pkgs.close()
 })
 
 // A datlink names a drive, or one revision of it (lib/node_modules/ref/README.md), and
 // turns into its parts and back, as a string or as bytes.
 test('ref module: a datlink in every form, as a string and as bytes', async t => {
-  const { length, fork, id, hash } = parts_of(code_link)
+  const [length, fork, id, hash] = code_link.slice('dat://'.length).split('.')
   const forms = [code_link + '/generate.js?ask=no#first', `dat://${length}.${fork}.${id}`, `dat://${fork}.${id}`, `dat://${id}`, 'my-app/generate?ask=no', `${length}.${fork}.my-app`]
   for (const form of forms) t.is(encode(decode(form)), form, form)
   const ref = decode(code_link + '/generate.js?ask=no#first')
@@ -476,7 +481,7 @@ test('cap module: grant, see, revoke', async t => {
 test('job module: start a bot, let it save, stop it', async t => {
   const pkgs = await pkg(path.join(home, 'job-api'))
   const bots = await job(pkgs)
-  await pkgs.create('code', sample)
+  await pkgs.add('code', sample)
   const created = await bots.create('hello', 'code/generate')
 
   await bots.run('hello', () => {})
@@ -506,7 +511,7 @@ test("on('exit', listener) keeps a bot running and runs the listener at the end"
   fs.writeFileSync(path.join(code, 'generate.js'), 'module.exports = async function () {}\n')
   const pkgs = await pkg(path.join(home, 'listener-api'))
   const bots = await job(pkgs)
-  await pkgs.create('listener-code', code)
+  await pkgs.add('listener-code', code)
   await bots.create('ivy', 'listener-code/generate')
 
   const { done } = await bots.run('ivy', () => {})
@@ -534,7 +539,7 @@ test('require.resolve() in index.js is refused before the bot runs', async t => 
   fs.writeFileSync(path.join(code, 'generate.js'), 'module.exports = async function () {}\n')
   const pkgs = await pkg(path.join(home, 'resolve-api'))
   const bots = await job(pkgs)
-  await pkgs.create('resolve-code', code)
+  await pkgs.add('resolve-code', code)
   await bots.create('rex', 'resolve-code/generate')
 
   const refused = await bots.run('rex', () => {}).catch(err => err.message)
@@ -549,9 +554,9 @@ test('require.resolve() in index.js is refused before the bot runs', async t => 
 // going through argument parsing. Here is a package, a bot, its run and its log, as calls.
 test('runtime module: the cli as plain functions', async t => {
   const ds = await runtime(path.join(home, 'runtime-api'))
-  await ds.pkg.create('code', sample)
+  await ds.pkg.add('code', sample)
   await ds.bot.create('hello', 'code/generate')
-  t.alike([ds.pkg.list(), ds.bot.list()], [['code'], ['hello']], 'a code package and a bot')
+  t.alike([ds.pkg.all(), ds.bot.list()], [['code'], ['hello']], 'a code package and a bot')
 
   const run = await ds.bot.run('hello', () => {})
   t.ok((await ds.bot.see('hello')).running, 'running')

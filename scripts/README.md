@@ -23,7 +23,7 @@ so the name is what you type. In full:
 | `cli pkg <name>`, or `--see` after it | Its name, the datlink of its drive, and of the drive's revision now | 📦 |
 | `cli pkg <name> <dirpath>` | Copy its files into a new folder | 📦 |
 | `cli pkg <name> --export=<dirpath>` | The same, written as one flag | 📦 |
-| `cli pkg -<name>` | Delete it and its drive's data | 📦 |
+| `cli pkg -<name>` | Delete it and its drive's data. A bot made from it keeps the drive | 📦 |
 
 ```sh
 cli pkg +demo ./demo
