@@ -28,14 +28,15 @@ so the name is what you type. In full:
 ```sh
 cli pkg +demo ./demo
 # Name: demo
-# Drive: dat://3.0.8enyhokhcquxofnzbr1n7dgkktbmmzy5i8x7go1x4gjb8f58qfyy.b81d8037…
+# Drive: dat://8enyhokhcquxofnzbr1n7dgkktbmmzy5i8x7go1x4gjb8f58qfyy
+# Revision: dat://3.0.8enyhokhcquxofnzbr1n7dgkktbmmzy5i8x7go1x4gjb8f58qfyy.b81d8037…
 ```
 
 ## Bots
 
 A bot runs code from a package, and can be stopped and started again. It keeps what it
 saves in a drive of its own, so two bots made from one package are two separate things. In
-full: [job/README.md](lib/node_modules/job/README.md).
+full: [bot/README.md](lib/node_modules/bot/README.md).
 
 | Command | What it does | |
 | --- | --- | --- |
@@ -60,7 +61,7 @@ cli bot +mybot demo/generate
 # Status: stopped
 
 cli bot mybot --run
-# … the same block, with Status: running
+# … the same lines, with Status: running
 # Running in the background. Its log: cli bot mybot --log
 ```
 

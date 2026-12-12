@@ -14,7 +14,7 @@ The builtins are `bare-path`, `bare-url` and `bare-crypto`.
 ## A bot's `index.js`
 
 `index.js` is in the code drive that `bot.json` points at
-([job](lib/node_modules/job/README.md#what-a-bot-is)). It exports one async function, which datashell calls
+([bot](lib/node_modules/bot/README.md#what-a-bot-is)). It exports one async function, which datashell calls
 with the bot's own drive and `{ on, log }`.
 
 | | |

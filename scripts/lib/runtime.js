@@ -20,15 +20,15 @@ async function runtime (root) {
     },
     cap: pkgs.caps,
     bot: {
-      list: bots.list,
+      add: bots.add,
+      all: bots.all,
       see: bots.see,
-      create: bots.create,
+      out: bots.out,
+      del: bots.del,
       build: bots.build,
       run: bots.run,
       end: bots.end,
-      log: bots.log,
-      export: bots.export,
-      drop: bots.drop
+      on: bots.on
     }
   }
 }

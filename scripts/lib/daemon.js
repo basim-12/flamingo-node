@@ -39,6 +39,15 @@ async function main () {
     receive(socket, message => serve(socket, message))
   })
 
+  // a bot stops, on its own or by --end, and so do the commands attached to it
+  ds.bot.on('done', async (name, error) => {
+    const watchers = running.get(name)
+    running.delete(name)
+    const message = error ? { error: error.message } : { result: await ds.bot.see(name) }
+    for (const [watcher, at] of watchers) send(watcher, { id: at, ...message })
+    finished()
+  })
+
   server.listen(socket_path)
   fs.writeFileSync(pidfile, JSON.stringify({ pid: process.pid }) + '\n', { mode: 0o600 })
 
@@ -53,20 +62,17 @@ async function main () {
   }
 
   async function run (socket, id, attach, name) {
-    const watchers = new Map(attach ? [[socket, id]] : [])
-    const active = await ds.bot.run(name, line => { for (const [watcher, at] of watchers) send(watcher, { id: at, line }) })
+    const watchers = new Map()
+    const print = line => { for (const [watcher, at] of watchers) send(watcher, { id: at, line }) }
+    // what the bot logs before the cli bot <name> lines reach the attached command waits for them
+    let held = attach ? [] : null
+    const seen = await ds.bot.run(name, line => held ? held.push(line) : print(line))
     running.set(name, watchers)
-    active.done.then(
-      result => reply({ result }),
-      err => reply({ error: err.message })
-    )
-    if (!attach) send(socket, { id, result: await ds.bot.see(name) })
-
-    function reply (message) {
-      running.delete(name)
-      for (const [watcher, at] of watchers) send(watcher, { id: at, ...message })
-      finished()
-    }
+    if (!attach) return send(socket, { id, result: seen })
+    send(socket, { id, line: describe(seen) })
+    watchers.set(socket, id)
+    for (const line of held) print(line)
+    held = null
   }
 
   async function watch (socket, id, name) {

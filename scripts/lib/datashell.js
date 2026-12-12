@@ -45,7 +45,7 @@ async function datashell (root = STORAGE) {
     pkg: namespace('pkg', ['add', 'all', 'see', 'out', 'del']),
     cap: namespace('cap', ['list', 'info', 'expand', 'grant', 'revoke']),
     bot: {
-      ...namespace('bot', ['list', 'see', 'create', 'build', 'run', 'end', 'log', 'export', 'drop']),
+      ...namespace('bot', ['add', 'all', 'see', 'out', 'del', 'build', 'run', 'end']),
       attach: (name, print) => ({ done: call('bot', 'attach', [name], print) })
     }
   }

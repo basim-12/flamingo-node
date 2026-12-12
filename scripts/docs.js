@@ -475,23 +475,28 @@ test('cap module: grant, see, revoke', async t => {
   t.ok((await cli('cap', 'bare-fs')).out.includes('Granted: no'), 'and it is gone again')
 })
 
-// The bot commands are a thin layer over the job module (lib/node_modules/job/README.md),
+// The bot commands are a thin layer over the bot module (lib/node_modules/bot/README.md),
 // built on pkg. A bot runs in this process: start it, it saves data to its drive, stop it,
 // and the bot now points at the revision with that data.
 test('job module: start a bot, let it save, stop it', async t => {
   const pkgs = await pkg(path.join(home, 'job-api'))
   const bots = await job(pkgs)
   await pkgs.add('code', sample)
-  const created = await bots.create('hello', 'code/generate')
+  const created = await bots.add('hello', 'code/generate')
 
-  await bots.run('hello', () => {})
-  t.ok((await bots.see('hello')).running, 'running')
+  const printed = []
+  let stopped = null
+  bots.on('done', (name, error) => { stopped = { name, error } })
+  t.ok((await bots.run('hello', line => printed.push(line))).running, 'run returns once the bot runs')
   await bots.end('hello')
-  const seen = await bots.see('hello')
+  t.alike(stopped, { name: 'hello', error: null }, "on('done') says when it stops")
+  const seen = await bots.see('hello', { log: true })
   t.absent(seen.running, 'stopped')
+  t.alike(printed, seen.log, 'print got each line it logged, and nothing else')
+  t.alike((await bots.see('hello', { log: 1 })).log, seen.log.slice(-1), 'or only the newest')
 
   t.not(seen.drive, created, 'moved to a newer revision')
-  const folder = await bots.export('hello', path.join(home, 'job-api-export'))
+  const folder = await bots.out('hello', path.join(home, 'job-api-export'))
   t.is(fs.readFileSync(path.join(folder, 'data.txt'), 'utf8'), 'saved while running')
   await bots.close()
   await pkgs.close()
@@ -512,15 +517,15 @@ test("on('exit', listener) keeps a bot running and runs the listener at the end"
   const pkgs = await pkg(path.join(home, 'listener-api'))
   const bots = await job(pkgs)
   await pkgs.add('listener-code', code)
-  await bots.create('ivy', 'listener-code/generate')
+  await bots.add('ivy', 'listener-code/generate')
+  const logged = async () => (await bots.see('ivy', { log: true })).log
 
-  const { done } = await bots.run('ivy', () => {})
-  t.ok(await until(async () => (await bots.log('ivy')).includes('returned straight away')), 'index.js returned')
+  await bots.run('ivy', () => {})
+  t.ok(await until(async () => (await logged()).includes('returned straight away')), 'index.js returned')
   t.ok((await bots.see('ivy')).running, 'and the bot is still running')
   await bots.end('ivy')
-  await done
-  t.ok((await bots.log('ivy')).endsWith('listener ran'), 'the listener ran when it was stopped')
-  const folder = await bots.export('ivy', path.join(home, 'listener-export'))
+  t.is((await logged()).at(-1), 'listener ran', 'the listener ran when it was stopped')
+  const folder = await bots.out('ivy', path.join(home, 'listener-export'))
   t.is(fs.readFileSync(path.join(folder, 'goodbye.txt'), 'utf8'), 'cleaned up', 'and what it saved is kept')
   await bots.close()
   await pkgs.close()
@@ -540,7 +545,7 @@ test('require.resolve() in index.js is refused before the bot runs', async t => 
   const pkgs = await pkg(path.join(home, 'resolve-api'))
   const bots = await job(pkgs)
   await pkgs.add('resolve-code', code)
-  await bots.create('rex', 'resolve-code/generate')
+  await bots.add('rex', 'resolve-code/generate')
 
   const refused = await bots.run('rex', () => {}).catch(err => err.message)
   t.is(refused, "drive:///index.js line 2: require can only be called as require('<name>'), with the name written out")
@@ -555,18 +560,17 @@ test('require.resolve() in index.js is refused before the bot runs', async t => 
 test('runtime module: the cli as plain functions', async t => {
   const ds = await runtime(path.join(home, 'runtime-api'))
   await ds.pkg.add('code', sample)
-  await ds.bot.create('hello', 'code/generate')
-  t.alike([ds.pkg.all(), ds.bot.list()], [['code'], ['hello']], 'a code package and a bot')
+  await ds.bot.add('hello', 'code/generate')
+  t.alike([ds.pkg.all(), ds.bot.all()], [['code'], ['hello']], 'a code package and a bot')
 
-  const run = await ds.bot.run('hello', () => {})
+  await ds.bot.run('hello', () => {})
   t.ok((await ds.bot.see('hello')).running, 'running')
   await ds.bot.end('hello')
-  await run.done
-  t.ok((await ds.bot.log('hello')).includes('sample stopping'), 'its log core has what it printed')
+  t.ok((await ds.bot.see('hello', { log: true })).log.includes('sample stopping'), 'its log core has what it printed')
 
-  await ds.bot.drop('hello')
-  t.alike(ds.bot.list(), [], 'bot gone')
-  t.is((await ds.bot.log('hello').catch(err => err.message)), 'Unknown bot: hello')
+  await ds.bot.del('hello')
+  t.alike(ds.bot.all(), [], 'bot gone')
+  t.is((await ds.bot.see('hello').catch(err => err.message)), 'Unknown bot: hello')
   await ds.close()
 })
 

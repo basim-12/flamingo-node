@@ -38,68 +38,56 @@ function parse (args) {
   const attach = option === '--run' && flags[0] === '--attach'
   if (!['pkg', 'bot', 'cap'].includes(kind) || flags.length > (attach ? 1 : 0)) throw new Error(usage)
   if (raw === '--help' || raw === '-h') return { action: 'help' }
-  if (!raw) return { kind, action: 'list' }
+  if (!raw) return { kind, action: 'all' }
   if (kind === 'cap' && raw === '--expand' && !option) return { kind, action: 'expand' }
   const prefix = /^[+-]/.test(raw) ? raw[0] : ''
   const name = prefix ? raw.slice(1) : raw
   if (!NAME.test(name)) throw new Error('Invalid name: use letters, numbers, underscores and hyphens')
-  if (kind === 'cap' && prefix === '+' && !option) return { kind, name, action: 'create' }
-  if (prefix === '+' && option && !option.startsWith('--')) return { kind, name, action: 'create', source: option }
-  if (prefix === '-' && !option) return { kind, name, action: 'delete' }
+  if (kind === 'cap' && prefix === '+' && !option) return { kind, name, action: 'add' }
+  if (prefix === '+' && option && !option.startsWith('--')) return { kind, name, action: 'add', source: option }
+  if (prefix === '-' && !option) return { kind, name, action: 'del' }
   if (prefix) throw new Error(usage)
   if (!option || option === '--see') return { kind, name, action: 'see' }
   if (kind === 'bot' && option === '--run') return { kind, name, action: attach ? 'attach' : 'run' }
   if (kind === 'bot' && option === '--end') return { kind, name, action: 'end' }
-  if (kind === 'bot' && option === '--log') return { kind, name, action: 'log' }
-  if (kind === 'bot' && /^--log=[1-9]\d*$/.test(option)) return { kind, name, action: 'log', count: Number(option.slice(6)) }
+  if (kind === 'bot' && option === '--log') return { kind, name, action: 'see', log: true }
+  if (kind === 'bot' && /^--log=[1-9]\d*$/.test(option)) return { kind, name, action: 'see', log: Number(option.slice(6)) }
   if (kind === 'bot' && option === '--build') return { kind, name, action: 'build' }
-  if (kind === 'pkg' && option.startsWith('--import=') && option.slice(9)) return { kind, name, action: 'create', source: option.slice(9) }
-  if (kind !== 'cap' && option.startsWith('--export=') && option.slice(9)) return { kind, name, action: 'export', source: option.slice(9) }
-  if (kind !== 'cap' && !option.startsWith('-')) return { kind, name, action: 'export', source: option }
+  if (kind === 'pkg' && option.startsWith('--import=') && option.slice(9)) return { kind, name, action: 'add', source: option.slice(9) }
+  if (kind !== 'cap' && option.startsWith('--export=') && option.slice(9)) return { kind, name, action: 'out', source: option.slice(9) }
+  if (kind !== 'cap' && !option.startsWith('-')) return { kind, name, action: 'out', source: option }
   throw new Error(usage)
 }
 
-async function command (ds, { kind, action, name, source, count }, cwd) {
+async function command (ds, { kind, action, name, source, log }, cwd) {
   if (kind === 'cap') {
-    if (action === 'list') return await listing(await ds.cap.list(), ds.cap.info) || 'Nothing granted.'
+    if (action === 'all') return await listing(await ds.cap.list(), ds.cap.info) || 'Nothing granted.'
     if (action === 'expand') return ds.cap.expand()
-    if (action === 'create') await ds.cap.grant(name)
-    if (action === 'delete') {
+    if (action === 'add') await ds.cap.grant(name)
+    if (action === 'del') {
       await ds.cap.revoke(name)
       return `Revoked everywhere: ${name}`
     }
     return ds.cap.info(name)
   }
-  if (kind === 'pkg') {
-    const see = async name => describe_pkg(await ds.pkg.see(name))
-    if (action === 'list') return await listing(await ds.pkg.all(), see) || 'No pkgs.'
-    if (action === 'create') await ds.pkg.add(name, absolute(source, cwd))
-    if (action === 'export') return await see(name) + '\nExported to: ' + await ds.pkg.out(name, path.resolve(cwd, source))
-    if (action === 'delete') {
-      await ds.pkg.del(name)
-      return `Deleted: ${name}`
-    }
-    return see(name)
-  }
-  const see = async name => describe(await ds.bot.see(name))
-  if (action === 'list') return await listing(await ds.bot.list(), see) || 'No bots.'
-  if (action === 'create') {
-    await ds.bot.create(name, absolute(source, cwd))
-    return see(name)
-  }
-  if (action === 'run') return describe(await ds.bot.run(name)) + `\nRunning in the background. Its log: cli bot ${name} --log`
-  if (action === 'attach') {
-    const attached = ds.bot.attach(name, line => console.log(line))
-    return { done: attached.done.then(describe), detached: `Detached. ${name} is still running; stop it with: cli bot ${name} --end` }
-  }
-  if (action === 'log') return await ds.bot.log(name, count) || 'This bot has logged nothing.'
-  if (action === 'build') return ds.bot.build(name)
-  if (action === 'export') return await see(name) + '\nExported to: ' + await ds.bot.export(name, path.resolve(cwd, source))
-  if (action === 'end') await ds.bot.end(name)
-  if (action === 'delete') {
-    await ds.bot.drop(name)
+  // pkg and bot share add, all, see, out and del, one per command
+  const api = ds[kind]
+  const see = async name => (kind === 'pkg' ? describe_pkg : describe)(await api.see(name))
+  if (action === 'all') return await listing(await api.all(), see) || `No ${kind}s.`
+  if (action === 'add') await api.add(name, absolute(source, cwd))
+  if (action === 'out') return await see(name) + '\nExported to: ' + await api.out(name, path.resolve(cwd, source))
+  if (action === 'del') {
+    await api.del(name)
     return `Deleted: ${name}`
   }
+  if (log) return (await api.see(name, { log })).log.join('\n') || 'This bot has logged nothing.'
+  if (action === 'run') return describe(await api.run(name)) + `\nRunning in the background. Its log: cli bot ${name} --log`
+  if (action === 'attach') {
+    const attached = api.attach(name, line => console.log(line))
+    return { done: attached.done.then(describe), detached: `Detached. ${name} is still running; stop it with: cli bot ${name} --end` }
+  }
+  if (action === 'build') return api.build(name)
+  if (action === 'end') await api.end(name)
   return see(name)
 }
 
