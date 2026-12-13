@@ -122,5 +122,6 @@ already contain one, and a local generator file must write one.
 - A relative path is resolved against the folder the command was typed in.
 
 What the code in a drive can use (`index.js`, a generator, `setup.js`) is in [CODE.md](CODE.md),
-and how to write a generator is in [GENERATORS.md](GENERATORS.md).
+and how to write a generator is in [GENERATORS.md](GENERATORS.md). What that code may do on this
+machine, and who decides, is in [CAPABILITIES.md](CAPABILITIES.md).
 How the cli, the daemon and the storage fit together is in [DESIGN.md](DESIGN.md).
