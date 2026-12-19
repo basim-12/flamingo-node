@@ -117,14 +117,15 @@ shared by every run, and `index.js` cannot change it.
 ~/.ds/
 ├── pkgs.json       # { "<package-name>": "dat://...", ... }, see pkg
 ├── bots.json       # { "<bot-name>": "dat://...", ... }, see job
-├── grants.json     # { "<cap-name>": true, ... }, see cap
+├── caps.json       # { "<bot-name>": ["<kind>:<value>", ...], ... }, see job
+├── grants.json     # { "<module-name>": true, ... }, see cap
 ├── corestore/      # every drive and hypercore, in the namespaces below
 ├── ds.sock         # where the daemon listens
 ├── ds.pid          # the daemon's pid, while it is up
 └── run/            # <bot-name>.pid while that bot runs
 ```
 
-`pkgs.json`, `bots.json` and `grants.json` are each written to a temporary file and then
+`pkgs.json`, `bots.json`, `caps.json` and `grants.json` are each written to a temporary file and then
 renamed into place ([json.js](lib/node_modules/json/json.js)), so a crash never leaves half a file behind.
 
 | Namespace in `corestore/` | What is in it |

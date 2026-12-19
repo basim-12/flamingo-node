@@ -369,6 +369,42 @@ test('bot registration is refused when it would clash', async t => {
   t.is((await cli('pkg', 'dave')).code, 1, 'and nothing was kept')
 })
 
+// A bot's code drive asks in its package.json for what its sandbox may do
+// (sandbox/cap.md). Only those caps can be granted, each grant belongs to that bot, and a
+// bot that asks for a cap it was not granted does not start.
+test('bot <name> --cap grants what the code drive asks for', async t => {
+  const folder = path.join(home, 'net-code')
+  fs.mkdirSync(folder)
+  for (const file of ['generate.js', 'index.js']) fs.copyFileSync(path.join(sample, file), path.join(folder, file))
+  fs.writeFileSync(path.join(folder, 'package.json'), JSON.stringify({ caps: { net: ['allow@104.20.23.154:tcp:443'], ports: ['8080:8080'] } }))
+  t.is((await cli('pkg', '+net-code', folder)).code, 0)
+  t.is((await cli('bot', '+gus', 'net-code/generate')).code, 0)
+  const net = 'net:allow@104.20.23.154:tcp:443'
+  const port = 'ports:8080:8080'
+
+  t.is((await cli('bot', 'gus', '--cap')).out, `not granted ${net}\nnot granted ${port}`, 'what it asks for')
+  t.is((await cli('bot', 'gus', '--run')).err, `This bot asks for caps that are not granted: ${net}, ${port}`, 'does not start')
+  t.is((await cli('bot', 'gus', '--cap', '+' + net)).out, `granted     ${net}`, 'one cap')
+  t.is((await cli('bot', 'gus', '--cap', port)).out, `not granted ${port}`, 'the other is still not')
+  t.is((await cli('bot', 'gus', '--cap', '+')).out, `granted     ${net}\ngranted     ${port}`, 'all of them')
+  t.is((await cli('bot', 'gus', '--run')).code, 0, 'so it starts')
+  await cli('bot', 'gus', '--end')
+  t.is((await cli('bot', 'gus', '--cap', '-' + port)).out, `not granted ${port}`, 'taken back')
+  t.is((await cli('bot', 'gus', '--cap', '+ports:9090:9090')).err, 'This bot does not ask for ports:9090:9090', 'only what it asks for')
+  t.is((await cli('bot', 'gus', '--cap', '+nothing')).err, 'Invalid cap: write it as <kind>:<value>, like net:allow@104.20.23.154:tcp:443')
+  t.is((await cli('bot', 'gus', '--cap', '-')).out, `not granted ${net}\nnot granted ${port}`, 'all taken back')
+  t.is((await cli('bot', 'alice', '--cap')).out, 'This bot asks for no caps.', 'a code drive without caps')
+  t.is((await cli('bot', 'gus', '--cap', '+')).code, 0)
+  t.is((await cli('bot', '-gus')).code, 0)
+  t.absent(read_json(path.join(home, storage, 'caps.json')).gus, 'deleting the bot deletes its grants')
+
+  fs.writeFileSync(path.join(folder, 'package.json'), JSON.stringify({ caps: { folders: ['/:/host'] } }))
+  t.is((await cli('pkg', '+folder-code', folder)).code, 0)
+  t.is((await cli('bot', '+fay', 'folder-code/generate')).code, 0)
+  t.is((await cli('bot', 'fay', '--cap')).err, 'Unknown cap: folders. A drive can ask for net and ports', 'a cap datashell does not pass')
+  t.is((await cli('bot', '-fay')).code, 0)
+})
+
 // Deleting a bot removes its own drive, but never the code it was made from.
 test('bot -<name> deletes the bot and its drive, keeping the code', async t => {
   const { id } = decode(drive_of(await cli('bot', 'alice')))

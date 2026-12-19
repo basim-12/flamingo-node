@@ -21,8 +21,9 @@ or as a driver by `cli bot <name> --run`. datashell has one, built in: the sandb
 in any drive may require without a grant. They only compute: they read no files and open no
 connections.
 
-**cap**: any module that is not a builtin, for example `bare-fs`. Code gets a cap only after
-it has been granted.
+**cap**: one thing a bot's sandbox may do, like reach one IP on the network, granted to that
+bot with `cli bot <name> --cap` ([caps](lib/node_modules/sandbox/cap.md)). For a generator, a
+module that is not a builtin, for example `bare-fs`, granted with `cli cap +<name>`.
 
 **code drive**: the drive that holds a bot's code. The datlink in `bot.json` names it, at one
 revision.

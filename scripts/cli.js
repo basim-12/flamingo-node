@@ -4,6 +4,7 @@ const process = require('bare-process')
 const datashell = require('datashell')
 
 const NAME = /^[a-zA-Z0-9][a-zA-Z0-9_-]*$/
+const CAP = /^[a-z]+:\S+$/
 const commands = datashell.help()
 
 // what each api call returns, as the command line prints it
@@ -20,6 +21,7 @@ const show = {
   'bot.build': text => text,
   'bot.run': (seen, [name]) => describe_bot(seen) + `\nRunning in the background. Its log: cli bot ${name} --log`,
   'bot.end': describe_bot,
+  'bot.cap': caps => caps.map(({ cap, granted }) => `${granted ? 'granted    ' : 'not granted'} ${cap}`).join('\n') || 'This bot asks for no caps.',
   'bot.del': (_, [name]) => `Deleted: ${name}`,
   'cap.list': (names, args, ds) => listing(names, name => ds.cap.info(name), 'Nothing granted.'),
   'cap.expand': text => text,
@@ -55,10 +57,18 @@ function parse (cwd, argv) {
   throw new Error(usage())
 }
 
-// whether one typed word fits one word of a command. A name or path goes into args, and
+// whether one typed word fits one word of a command. A name, path or cap goes into args, and
 // --log=<count> into given. Paths are made absolute, because the daemon has a working
 // directory of its own
 function fit (word, typed, args, given, cwd) {
+  // +, -, <cap>, +<cap> or -<cap>, passed on as typed
+  if (/^[+-]?(<cap>)?$/.test(word)) {
+    const sign = /^[+-]/.test(word) ? word[0] : ''
+    const cap = typed.slice(sign.length)
+    if (!typed.startsWith(sign) || /^[+-]/.test(cap) || Boolean(cap) !== word.endsWith('<cap>')) return false
+    if (cap && !CAP.test(cap)) throw new Error('Invalid cap: write it as <kind>:<value>, like net:allow@104.20.23.154:tcp:443')
+    return args.push(typed)
+  }
   if (/^[+-]?<name>$/.test(word)) {
     const sign = word[0] === '<' ? '' : word[0]
     const name = typed.slice(sign.length)
@@ -77,6 +87,7 @@ function usage () {
 
 <specifier> is a local folder or file, a package name, a drive id or a datlink;
 add /<file> to run a generator from a drive.
+<cap> is <kind>:<value>, like net:allow@104.20.23.154:tcp:443.
 Details: scripts/README.md#specifiers`
 }
 

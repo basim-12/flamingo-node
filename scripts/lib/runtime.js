@@ -28,6 +28,7 @@ async function runtime (root) {
       build: bots.build,
       run: bots.run,
       end: bots.end,
+      cap: bots.cap,
       on: bots.on
     }
   }

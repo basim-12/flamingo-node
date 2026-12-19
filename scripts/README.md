@@ -48,6 +48,7 @@ full: [bot/README.md](lib/node_modules/bot/README.md).
 | `cli bot <name> --log` | Everything it has logged, across every run | 📦 |
 | `cli bot <name> --log=<count>` | Only its newest `<count>` lines | 📦 |
 | `cli bot <name> --end` | Stop it. Nothing else stops a bot | 📦 |
+| `cli bot <name> --cap` | The caps its code drive asks for, and which are granted. `+` grants them all, `-` takes them all back, and `+<cap>` or `-<cap>` one ([caps](lib/node_modules/sandbox/cap.md)) | 📦 |
 | `cli bot -<name>` | Delete it, its drive, and its log and audit cores | 📦 |
 
 ```sh

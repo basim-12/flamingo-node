@@ -1,7 +1,7 @@
 # Capabilities
 
 What code from a drive may do on this machine, and who decides. This page covers every kind
-of code datashell runs: what each one gets today, what we have decided, and what is still open.
+of code datashell runs, what each one gets now, and what it gets under the rule.
 
 ## The rule
 
@@ -10,8 +10,8 @@ builtins and `sandbox`, and nothing else that reaches this machine. Reading file
 programs and using the network all happen inside a sandbox, a microVM
 ([sandbox](lib/node_modules/sandbox/README.md)), or in a module that drives one. What a sandbox
 may do is its **caps**, and a bot's caps are granted to that bot, with `cli bot <name> --cap`.
-A generator gets no `sandbox`; datashell may give it its own drive or the folder it is in, and
-nothing else.
+A generator is a lib pack that exports a function taking a drive, and gets what its dependencies
+are granted.
 
 - **builtins**: `bare-path`, `bare-url` and `bare-crypto`. They only compute: they read no
   files, start no programs and open no connections, so every drive's code gets them.
@@ -19,28 +19,30 @@ nothing else.
 - **cap**: one thing a sandbox may do, like reach one host on the network.
 - **grant**: saying yes to a cap, for one bot.
 
-Today the word cap means two things: a module a generator may `require`, granted with
-`cli cap +<name>` ([cap](lib/node_modules/cap/README.md)), and what a sandbox may reach on the
-network ([sandbox](lib/node_modules/sandbox/README.md#caps-the-network)). Under the rule, only the
-second stays.
+The word cap means two things. For a bot, a cap is what its sandbox may do, asked for in the
+code drive's `package.json` and granted with `cli bot <name> --cap`
+([caps](lib/node_modules/sandbox/cap.md)). For a generator, a cap is a module it may `require`,
+granted with `cli cap +<name>` ([cap](lib/node_modules/cap/README.md)). Under the rule, only the
+first stays.
 
 ## Every kind of code
 
-| code | what it is | gets today | under the rule |
+| code | what it is | gets now | under the rule |
 | --- | --- | --- | --- |
-| a bot's `index.js` | what `cli bot <name> --run` runs, in the daemon's process | the builtins and `sandbox`; a `cli cap` grant changes nothing | the same. Decided |
-| a bot's sandbox at `--run` | the microVM `index.js` sends commands to | `{}`: no network | the caps granted to the bot. A first `--run` without them fails |
-| a bot's build | `setup.js`, which `cli bot <name> --build` runs inside a microVM, with Node | `{}`: no network | the build caps granted to the bot, apart from its run caps |
-| a generator in a drive | what `cli pkg +<name> <drive>/generate` and `cli bot +<name> <drive>/generate` run | the builtins, plus each module its `package.json` lists that `cli cap` granted | the builtins, plus its own drive or folder. Decided, done later (question 4) |
+| a bot's `index.js` | what `cli bot <name> --run` runs, in the daemon's process | the builtins and `sandbox`; a `cli cap` grant changes nothing | the same |
+| a bot's sandbox at `--run` | the microVM `index.js` sends commands to | the caps the code drive asks for in `package.json`, once granted with `cli bot <name> --cap`. A run without them is refused | the same |
+| a bot's build | `setup.js`, which `cli bot <name> --build` runs inside a microVM, with Node | `{}`: no network | the caps in the code drive's `gen.json` |
+| a gen pack | a builder a box pack names instead of the default `sh` one, like one based on nix | not there | the caps in its own `package.json`, plus the caps in `gen.json` of the box pack it builds |
+| a cap pack | a module that drives a sandbox, the "driver" ([box packs](lib/node_modules/sandbox/README.md#box-packs)). Now only `sandbox` | built in | the caps its sandbox needs, in its `package.json` |
+| a lib pack | a p2p javascript module, a drive with its dependencies in its `package.json` | nothing: drive code can't require another drive | like a generator in a drive: the builtins, plus what its dependencies are granted |
+| a generator in a drive | what `cli pkg +<name> <drive>/generate` and `cli bot +<name> <drive>/generate` run | the builtins, plus each module its `package.json` lists that `cli cap` granted | a lib pack that exports a function taking a drive. Its caps are its dependencies' caps |
 | a generator from a local file | the same, run from a file on this machine | the builtins, plus every module `cli cap` granted | the same as a generator in a drive |
-| a lib pack | a drive of plain javascript that other code requires | nothing yet: drive code can't require another drive | the builtins. Worked out after bot caps |
-| a cap pack | a module that drives a sandbox, the "driver" ([box packs](lib/node_modules/sandbox/README.md#box-packs)). Today only `sandbox` | built in | lists the caps its sandbox needs |
-| a gen pack | what a box pack's "builder" offers the build inside the microVM, like `sh` | built in: our image, where `setup.js` runs with Node | question 3 |
-| an app | like a bot, but one app can run on several devices at once | not there yet | worked out after bot caps |
+| an app | like a bot, but one app can run on several devices at once | not there | worked out after bot caps |
 
-A module that loads a native addon, or `bare-subprocess`, is not a cap. Once javascript outside
-a sandbox can start any program, there is nothing left for a cap to limit. So it gets a warning
-and an explicit yes from the user, never a grant.
+Decided, and not in the code: a dependency that loads a native addon, with `require.addon`, or
+uses `bare-subprocess`, is a cap too. datashell finds it by reading every dependency before the
+code runs, and the user is asked before the app runs. That ask comes with a stronger warning than a sandbox cap, because that code
+runs outside any sandbox and can reach the whole machine.
 
 ## The command
 
@@ -53,33 +55,22 @@ cli bot <name> --cap +<cap>  # grant one cap
 cli bot <name> --cap -<cap>  # take one back
 ```
 
+Only what the code drive asks for can be granted. A grant is for exactly that cap, so a later
+revision that asks for more needs a new grant. Grants are kept for each bot, in `~/.ds/caps.json`,
+and `cli bot -<name>` removes them. Details: [bot](lib/node_modules/bot/README.md#commands).
+
 ## How code asks for caps
 
-Not built yet. Today the sandbox takes `{ net, ports }` from its caller, and every bot gets
-`{}`. What is planned:
+A bot's code drive lists the caps of its sandbox in its `package.json`, under `caps`, one key per
+kind ([caps](lib/node_modules/sandbox/cap.md)). That page lists every cap with its `msb` option,
+its `crun` field, and what a sandbox gets without it, which is nothing.
 
-- a drive lists the caps it needs in its `package.json`, separately for `setup.js` and
-  `index.js`.
-- a drive can also list caps that may never be asked for.
+Decided, and not in the code:
+
+- the build lists its caps in `gen.json`, in the same shape.
+- a drive can also list caps it will never ask for. If its code asks for one of them while it
+  runs, datashell says no without asking the user.
 - a module lists either `dependencies` or `caps`, never both, so only a leaf module, the one
-  that drives a sandbox, asks for caps.
+  that drives a sandbox, asks for sandbox caps.
 - before a bot runs, the caps of every drive it depends on are collected and asked for once.
-
-## Open questions
-
-1. **What a cap looks like.** The sandbox knows two kinds today: a network rule like
-   `allow@example.com:tcp:443`, and a port the host reaches inside, like `8080:8080`. We would
-   write a cap as one of those, for example `cli bot <name> --cap +net:example.com:443`. Is
-   that right, and which other kinds do we need (folder, memory, cpu)?
-2. **What `--cap +` grants.** We would grant exactly what the bot asks for at that moment, so a
-   later version that asks for more needs a new yes. Is that right?
-3. **The build.** A bot's build caps are what `setup.js` may reach while it runs. If a box pack
-   later builds with its own `build.js` instead, do the same build caps apply to it?
-4. **Generators until they change.** Under the rule, a generator can no longer use `bare-fs`
-   or `bare-process`, so it cannot copy files from this machine into a drive. Until
-   generators are redone, do we keep `cli cap` for generators only, or does datashell give a
-   generator its folder now? And how does a generator reach its drive or folder: through its
-   own `sdb.disk`, or something else?
-5. **Where a bot's grants are kept.** Today `cli cap` keeps one list for everything,
-   `~/.ds/grants.json`. We would keep each bot's grants with the bot, so `cli bot -<name>`
-   removes them too. Is that right?
+- memory, cpus and other limits are not caps. They go in `package.json` under `resources`.

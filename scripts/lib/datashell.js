@@ -24,6 +24,12 @@ const COMMANDS = [
   { cli: 'bot <name> --run', api: 'bot.run' },
   { cli: 'bot <name> --run --attach', api: 'bot.attach' },
   { cli: 'bot <name> --end', api: 'bot.end' },
+  { cli: 'bot <name> --cap', api: 'bot.cap' },
+  { cli: 'bot <name> --cap +', api: 'bot.cap' },
+  { cli: 'bot <name> --cap -', api: 'bot.cap' },
+  { cli: 'bot <name> --cap <cap>', api: 'bot.cap' },
+  { cli: 'bot <name> --cap +<cap>', api: 'bot.cap' },
+  { cli: 'bot <name> --cap -<cap>', api: 'bot.cap' },
   { cli: 'bot -<name>', api: 'bot.del' },
   { cli: 'cap', api: 'cap.list' },
   { cli: 'cap --expand', api: 'cap.expand' },
@@ -71,7 +77,7 @@ async function datashell (root = STORAGE) {
     pkg: namespace('pkg', ['add', 'all', 'see', 'out', 'del']),
     cap: namespace('cap', ['list', 'info', 'expand', 'grant', 'revoke']),
     bot: {
-      ...namespace('bot', ['add', 'all', 'see', 'out', 'del', 'build', 'run', 'end']),
+      ...namespace('bot', ['add', 'all', 'see', 'out', 'del', 'build', 'run', 'end', 'cap']),
       // show gets the bot's fields, then each line the bot logs; settles with the fields once the bot stops
       attach: (name, show) => call('bot', 'attach', [name], show)
     }
