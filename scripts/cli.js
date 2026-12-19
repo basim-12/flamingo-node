@@ -2,111 +2,108 @@
 const path = require('bare-path')
 const process = require('bare-process')
 const datashell = require('datashell')
-const { describe } = require('./lib/node_modules/bot')
-const { describe: describe_pkg } = require('./lib/node_modules/pkg')
 
 const NAME = /^[a-zA-Z0-9][a-zA-Z0-9_-]*$/
-const usage = `Usage:
-  cli pkg +<name> <specifier> | cli pkg <name> --import=<specifier>
-  cli pkg <name> [--see] | cli pkg
-  cli pkg <name> <dirpath> | cli pkg <name> --export=<dirpath>
-  cli pkg -<name>
-  cli bot +<name> <specifier>
-  cli bot <name> [--see|--run|--run --attach|--end|--log|--log=<count>|--build] | cli bot
-  cli bot <name> <dirpath> | cli bot <name> --export=<dirpath>
-  cli bot -<name>
-  cli cap [--expand] | cli cap <name>
-  cli cap +<name> | cli cap -<name>
+const commands = datashell.help()
 
-<specifier> is a local folder or file, a package name, a drive id or a datlink;
-add /<file> to run a generator from a drive.
-Details: scripts/README.md#specifiers`
+// what each api call returns, as the command line prints it
+const show = {
+  'pkg.add': describe_pkg,
+  'pkg.all': (names, args, ds) => listing(names, name => ds.pkg.see(name).then(describe_pkg), 'No pkgs.'),
+  'pkg.see': describe_pkg,
+  'pkg.out': real => `Exported to: ${real}`,
+  'pkg.del': (_, [name]) => `Deleted: ${name}`,
+  'bot.add': describe_bot,
+  'bot.all': (names, args, ds) => listing(names, name => ds.bot.see(name).then(describe_bot), 'No bots.'),
+  'bot.see': seen => seen.log ? seen.log.join('\n') || 'This bot has logged nothing.' : describe_bot(seen),
+  'bot.out': real => `Exported to: ${real}`,
+  'bot.build': text => text,
+  'bot.run': (seen, [name]) => describe_bot(seen) + `\nRunning in the background. Its log: cli bot ${name} --log`,
+  'bot.end': describe_bot,
+  'bot.del': (_, [name]) => `Deleted: ${name}`,
+  'cap.list': (names, args, ds) => listing(names, name => ds.cap.info(name), 'Nothing granted.'),
+  'cap.expand': text => text,
+  'cap.info': text => text,
+  'cap.grant': text => text,
+  'cap.revoke': (_, [name]) => `Revoked everywhere: ${name}`
+}
+
 async function main () {
-  const cmd = parse(process.argv.slice(2))
-  if (cmd.action === 'help') return console.log(usage)
+  const { api, args } = parse(process.cwd(), process.argv.slice(2))
+  if (!api) return console.log(usage())
   const ds = await datashell()
   try {
-    const result = await command(ds, cmd, process.cwd())
-    console.log(result.done ? await foreground(result) : result)
+    const [kind, action] = api.split('.')
+    if (api === 'bot.attach') return console.log(await foreground(ds.bot.attach(args[0], print), args[0]))
+    console.log(await show[api](await ds[kind][action](...args), args, ds))
   } finally {
     await ds.close()
   }
 }
 
-function parse (args) {
-  const [kind, raw, option, ...flags] = args
-  const attach = option === '--run' && flags[0] === '--attach'
-  if (!['pkg', 'bot', 'cap'].includes(kind) || flags.length > (attach ? 1 : 0)) throw new Error(usage)
-  if (raw === '--help' || raw === '-h') return { action: 'help' }
-  if (!raw) return { kind, action: 'all' }
-  if (kind === 'cap' && raw === '--expand' && !option) return { kind, action: 'expand' }
-  const prefix = /^[+-]/.test(raw) ? raw[0] : ''
-  const name = prefix ? raw.slice(1) : raw
-  if (!NAME.test(name)) throw new Error('Invalid name: use letters, numbers, underscores and hyphens')
-  if (kind === 'cap' && prefix === '+' && !option) return { kind, name, action: 'add' }
-  if (prefix === '+' && option && !option.startsWith('--')) return { kind, name, action: 'add', source: option }
-  if (prefix === '-' && !option) return { kind, name, action: 'del' }
-  if (prefix) throw new Error(usage)
-  if (!option || option === '--see') return { kind, name, action: 'see' }
-  if (kind === 'bot' && option === '--run') return { kind, name, action: attach ? 'attach' : 'run' }
-  if (kind === 'bot' && option === '--end') return { kind, name, action: 'end' }
-  if (kind === 'bot' && option === '--log') return { kind, name, action: 'see', log: true }
-  if (kind === 'bot' && /^--log=[1-9]\d*$/.test(option)) return { kind, name, action: 'see', log: Number(option.slice(6)) }
-  if (kind === 'bot' && option === '--build') return { kind, name, action: 'build' }
-  if (kind === 'pkg' && option.startsWith('--import=') && option.slice(9)) return { kind, name, action: 'add', source: option.slice(9) }
-  if (kind !== 'cap' && option.startsWith('--export=') && option.slice(9)) return { kind, name, action: 'out', source: option.slice(9) }
-  if (kind !== 'cap' && !option.startsWith('-')) return { kind, name, action: 'out', source: option }
-  throw new Error(usage)
-}
-
-async function command (ds, { kind, action, name, source, log }, cwd) {
-  if (kind === 'cap') {
-    if (action === 'all') return await listing(await ds.cap.list(), ds.cap.info) || 'Nothing granted.'
-    if (action === 'expand') return ds.cap.expand()
-    if (action === 'add') await ds.cap.grant(name)
-    if (action === 'del') {
-      await ds.cap.revoke(name)
-      return `Revoked everywhere: ${name}`
+// the first command whose words match what was typed, and the arguments for its api function
+function parse (cwd, argv) {
+  if (argv[1] === '--help' || argv[1] === '-h') return {}
+  for (const { cli, api, opts } of commands) {
+    const words = cli.split(' ')
+    const args = []
+    const given = { ...opts }
+    if (words.length === argv.length && words.every((word, i) => fit(word, argv[i], args, given, cwd))) {
+      return { api, args: Object.keys(given).length ? [...args, given] : args }
     }
-    return ds.cap.info(name)
   }
-  // pkg and bot share add, all, see, out and del, one per command
-  const api = ds[kind]
-  const see = async name => (kind === 'pkg' ? describe_pkg : describe)(await api.see(name))
-  if (action === 'all') return await listing(await api.all(), see) || `No ${kind}s.`
-  if (action === 'add') await api.add(name, absolute(source, cwd))
-  if (action === 'out') return await see(name) + '\nExported to: ' + await api.out(name, path.resolve(cwd, source))
-  if (action === 'del') {
-    await api.del(name)
-    return `Deleted: ${name}`
-  }
-  if (log) return (await api.see(name, { log })).log.join('\n') || 'This bot has logged nothing.'
-  if (action === 'run') return describe(await api.run(name)) + `\nRunning in the background. Its log: cli bot ${name} --log`
-  if (action === 'attach') {
-    const attached = api.attach(name, line => console.log(line))
-    return { done: attached.done.then(describe), detached: `Detached. ${name} is still running; stop it with: cli bot ${name} --end` }
-  }
-  if (action === 'build') return api.build(name)
-  if (action === 'end') await api.end(name)
-  return see(name)
+  throw new Error(usage())
 }
 
-// the daemon has a working directory of its own, so paths are made absolute here
-function absolute (spec, cwd) {
-  return /^\.{1,2}\//.test(spec) ? path.resolve(cwd, spec) : spec
+// whether one typed word fits one word of a command. A name or path goes into args, and
+// --log=<count> into given. Paths are made absolute, because the daemon has a working
+// directory of its own
+function fit (word, typed, args, given, cwd) {
+  if (/^[+-]?<name>$/.test(word)) {
+    const sign = word[0] === '<' ? '' : word[0]
+    const name = typed.slice(sign.length)
+    if (!typed.startsWith(sign) || /^[+-]/.test(name)) return false
+    if (!NAME.test(name)) throw new Error('Invalid name: use letters, numbers, underscores and hyphens')
+    return args.push(name)
+  }
+  if (word === '<specifier>') return !typed.startsWith('-') && args.push(/^\.{1,2}\//.test(typed) ? path.resolve(cwd, typed) : typed)
+  if (word === '<dirpath>') return !typed.startsWith('-') && args.push(path.resolve(cwd, typed))
+  if (word === '--log=<count>') return /^--log=[1-9]\d*$/.test(typed) && (given.log = Number(typed.slice(6)))
+  return word === typed
 }
 
-async function listing (names, show) {
-  return (await Promise.all(names.map(show))).join('\n\n')
+function usage () {
+  return 'Usage:\n' + commands.map(({ cli }) => '  cli ' + cli).join('\n') + `
+
+<specifier> is a local folder or file, a package name, a drive id or a datlink;
+add /<file> to run a generator from a drive.
+Details: scripts/README.md#specifiers`
 }
 
-// Ctrl+C stops watching the bot, not the bot, and settles with `detached`
-async function foreground ({ done, detached }) {
+// what an attached command gets: the bot's fields first, then each line it logs
+function print (output) {
+  console.log(typeof output === 'string' ? output : describe_bot(output))
+}
+
+function describe_pkg ({ name, drive, revision }) {
+  return `Name: ${name}\nDrive: ${drive}\nRevision: ${revision}`
+}
+
+function describe_bot ({ name, drive, output, log_length, running }) {
+  return `Name: ${name}\nDrive: ${drive}\nOutput: ${output}\nLog: ${log_length} ${log_length === 1 ? 'line' : 'lines'}\nStatus: ${running ? 'running' : 'stopped'}`
+}
+
+async function listing (names, describe, none) {
+  return (await Promise.all(names.map(describe))).join('\n\n') || none
+}
+
+// Ctrl+C stops watching the bot, not the bot
+async function foreground (done, name) {
   const keep_alive = setInterval(() => {}, 1 << 30)
   try {
     return await new Promise((resolve, reject) => {
-      process.once('SIGINT', () => resolve(detached))
-      done.then(resolve, reject)
+      process.once('SIGINT', () => resolve(`Detached. ${name} is still running; stop it with: cli bot ${name} --end`))
+      done.then(seen => resolve(describe_bot(seen)), reject)
     })
   } finally {
     clearInterval(keep_alive)

@@ -7,7 +7,33 @@ const { open, send, receive } = require('./socket')
 
 const STORAGE = path.join(os.homedir(), '.ds')
 
+// every command, and the api function it calls
+const COMMANDS = [
+  { cli: 'pkg +<name> <specifier>', api: 'pkg.add' },
+  { cli: 'pkg', api: 'pkg.all' },
+  { cli: 'pkg <name>', api: 'pkg.see' },
+  { cli: 'pkg <name> <dirpath>', api: 'pkg.out' },
+  { cli: 'pkg -<name>', api: 'pkg.del' },
+  { cli: 'bot +<name> <specifier>', api: 'bot.add' },
+  { cli: 'bot', api: 'bot.all' },
+  { cli: 'bot <name>', api: 'bot.see' },
+  { cli: 'bot <name> --log', api: 'bot.see', opts: { log: true } },
+  { cli: 'bot <name> --log=<count>', api: 'bot.see' },
+  { cli: 'bot <name> <dirpath>', api: 'bot.out' },
+  { cli: 'bot <name> --build', api: 'bot.build' },
+  { cli: 'bot <name> --run', api: 'bot.run' },
+  { cli: 'bot <name> --run --attach', api: 'bot.attach' },
+  { cli: 'bot <name> --end', api: 'bot.end' },
+  { cli: 'bot -<name>', api: 'bot.del' },
+  { cli: 'cap', api: 'cap.list' },
+  { cli: 'cap --expand', api: 'cap.expand' },
+  { cli: 'cap <name>', api: 'cap.info' },
+  { cli: 'cap +<name>', api: 'cap.grant' },
+  { cli: 'cap -<name>', api: 'cap.revoke' }
+]
+
 module.exports = datashell
+datashell.help = () => COMMANDS
 
 // ../DESIGN.md#the-daemon
 async function datashell (root = STORAGE) {
@@ -18,7 +44,7 @@ async function datashell (root = STORAGE) {
 
   receive(socket, message => {
     const pending = waiting.get(message.id)
-    if (message.line !== undefined) return pending.online(message.line)
+    if (message.output !== undefined) return pending.output(message.output)
     waiting.delete(message.id)
     if (message.error === undefined) pending.resolve(message.result)
     else pending.reject(new Error(message.error))
@@ -28,10 +54,10 @@ async function datashell (root = STORAGE) {
     waiting.clear()
   })
 
-  function call (kind, action, args, online) {
+  function call (kind, action, args, output) {
     return new Promise((resolve, reject) => {
       const id = next++
-      waiting.set(id, { resolve, reject, online })
+      waiting.set(id, { resolve, reject, output })
       send(socket, { id, kind, action, args })
     })
   }
@@ -46,7 +72,8 @@ async function datashell (root = STORAGE) {
     cap: namespace('cap', ['list', 'info', 'expand', 'grant', 'revoke']),
     bot: {
       ...namespace('bot', ['add', 'all', 'see', 'out', 'del', 'build', 'run', 'end']),
-      attach: (name, print) => ({ done: call('bot', 'attach', [name], print) })
+      // show gets the bot's fields, then each line the bot logs; settles with the fields once the bot stops
+      attach: (name, show) => call('bot', 'attach', [name], show)
     }
   }
 }

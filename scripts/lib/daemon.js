@@ -3,7 +3,6 @@ const path = require('bare-path')
 const process = require('bare-process')
 const { createServer } = require('bare-pipe')
 const runtime = require('./runtime')
-const { describe } = require('bot')
 const { open, send, receive } = require('./socket')
 
 // ../DESIGN.md#the-daemon
@@ -63,13 +62,13 @@ async function main () {
 
   async function run (socket, id, attach, name) {
     const watchers = new Map()
-    const print = line => { for (const [watcher, at] of watchers) send(watcher, { id: at, line }) }
-    // what the bot logs before the cli bot <name> lines reach the attached command waits for them
+    const print = line => { for (const [watcher, at] of watchers) send(watcher, { id: at, output: line }) }
+    // what the bot logs before its fields reach the attached command waits for them
     let held = attach ? [] : null
     const seen = await ds.bot.run(name, line => held ? held.push(line) : print(line))
     running.set(name, watchers)
     if (!attach) return send(socket, { id, result: seen })
-    send(socket, { id, line: describe(seen) })
+    send(socket, { id, output: seen })
     watchers.set(socket, id)
     for (const line of held) print(line)
     held = null
@@ -77,7 +76,7 @@ async function main () {
 
   async function watch (socket, id, name) {
     running.get(name).set(socket, id)
-    send(socket, { id, line: describe(await ds.bot.see(name)) })
+    send(socket, { id, output: await ds.bot.see(name) })
   }
 
   async function finished () {

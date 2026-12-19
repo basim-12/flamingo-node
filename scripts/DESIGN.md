@@ -7,7 +7,7 @@ How the `cli` command is put together. How to use it is in [README.md](README.md
 | File | Runs under | What it does |
 | --- | --- | --- |
 | [bin.js](bin.js) | Node | What the `cli` command points at (`package.json#bin`). Starts Bare with `bare-runtime`, the runtime npm installed, so `bare` does not have to be on `PATH`, and hands it the command line |
-| [cli.js](cli.js) | Bare | Reads the command line, makes relative paths absolute against the folder the command was typed in, calls the api through `datashell()`, and prints the result. Ctrl+C while it watches a bot stops watching and leaves the bot running |
+| [cli.js](cli.js) | Bare | Matches the command line against the commands `datashell.help()` returns, each one an api function, makes relative paths absolute against the folder the command was typed in, calls that function through `datashell()`, and turns what it returns into the printed lines. Ctrl+C while it watches a bot stops watching and leaves the bot running |
 
 ## The package
 
@@ -21,7 +21,12 @@ const api = await datashell() // or datashell(root) for another storage folder
 ```
 
 It returns the api in [the daemon](#the-daemon), over its socket, and starts the daemon if it
-is not up. `root` is the storage folder, `~/.ds` unless given.
+is not up. `root` is the storage folder, `~/.ds` unless given. `datashell.help()` returns every
+command as json, `{ cli, api }`, like `{ "cli": "pkg -<name>", "api": "pkg.del" }`, and is what
+`cli.js` reads the command line with. Besides the daemon's api, `datashell()` gives
+`bot.attach(name, show)`, which `cli bot <name> --run --attach` calls: `show` gets what
+`bot.see(name)` returns, then each line the bot logs, and the call settles with the bot's fields
+once the bot stops ([bot/DESIGN.md](lib/node_modules/bot/DESIGN.md#attached-commands)).
 
 flamingo starts its container with the older Docker module,
 `require('datashell/lib/node_modules/sandbox/docker')`

@@ -19,10 +19,8 @@ so the name is what you type. In full:
 | --- | --- | --- |
 | `cli pkg` | List every package | 📦 |
 | `cli pkg +<name> <specifier>` | Make a new package from a folder, a drive, or a generator | 📦 |
-| `cli pkg <name> --import=<specifier>` | The same, written as one flag | 📦 |
-| `cli pkg <name>`, or `--see` after it | Its name, the datlink of its drive, and of the drive's revision now | 📦 |
+| `cli pkg <name>` | Its name, the datlink of its drive, and of the drive's revision now | 📦 |
 | `cli pkg <name> <dirpath>` | Copy its files into a new folder | 📦 |
-| `cli pkg <name> --export=<dirpath>` | The same, written as one flag | 📦 |
 | `cli pkg -<name>` | Delete it and its drive's data. A bot made from it keeps the drive | 📦 |
 
 ```sh
@@ -42,7 +40,7 @@ full: [bot/README.md](lib/node_modules/bot/README.md).
 | --- | --- | --- |
 | `cli bot` | List every bot | 📦 |
 | `cli bot +<name> <specifier>` | Make a new bot. Its drive must end up with a `bot.json` | 📦 |
-| `cli bot <name>`, or `--see` after it | Its drive, output drive, log length, and whether it runs | 📦 |
+| `cli bot <name>` | Its drive, output drive, log length, and whether it runs | 📦 |
 | `cli bot <name> <dirpath>` | Copy its drive's files into a new folder | 📦 |
 | `cli bot <name> --build` | Run the code drive's `setup.js` in a sandbox, into the output drive | 📦 |
 | `cli bot <name> --run` | Start it in the background | 📦 |

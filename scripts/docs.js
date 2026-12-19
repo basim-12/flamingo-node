@@ -130,7 +130,7 @@ test('pkg +<name> <folder> imports a folder as a named drive', async t => {
   code_link = revision_of(created)
   t.is(drive_of(created), `dat://${decode(code_link).id}`, 'the name points at the drive, dat://<id>')
   t.is(revision_of(await cli('pkg')), code_link, 'listed')
-  t.is(revision_of(await cli('pkg', 'sample', '--see')), code_link, 'inspected')
+  t.is(revision_of(await cli('pkg', 'sample')), code_link, 'inspected')
 })
 
 // Names are how everything else refers to a drive, so they must be unique and simple.
@@ -402,7 +402,7 @@ test('pkg -<name> leaves the bot that uses its drive', async t => {
 // works on its own. Here is the same import, export and delete, called as functions.
 test('pkg module: package operations as plain functions', async t => {
   const pkgs = await pkg(path.join(home, 'pkg-api'))
-  const link = await pkgs.add('code', sample)
+  const { drive: link } = await pkgs.add('code', sample)
   t.alike(pkgs.all(), ['code'], 'registered')
   const { revision } = await pkgs.see('code')
   t.alike(await pkgs.see(link), { name: 'code', drive: link, revision }, 'see takes the name or the datlink')
@@ -482,7 +482,7 @@ test('job module: start a bot, let it save, stop it', async t => {
   const pkgs = await pkg(path.join(home, 'job-api'))
   const bots = await job(pkgs)
   await pkgs.add('code', sample)
-  const created = await bots.add('hello', 'code/generate')
+  const { drive: created } = await bots.add('hello', 'code/generate')
 
   const printed = []
   let stopped = null
