@@ -9,7 +9,7 @@ How the `cli` command is put together. How to use it is in [README.md](README.md
 | [bin.js](bin.js) | Node | What the `cli` command points at (`package.json#bin`). Starts Bare with `bare-runtime`, the runtime npm installed, so `bare` does not have to be on `PATH`, and hands it the command line |
 | [cli.js](cli.js) | Bare | Matches the command line against the commands `datashell.help()` returns, each one an api function, makes relative paths absolute against the folder the command was typed in, calls that function through `datashell()`, and turns what it returns into the printed lines. Ctrl+C while it watches a bot stops watching and leaves the bot running |
 
-## The package
+## The npm package
 
 This folder is its own npm package, `datashell` ([package.json](package.json)). A dependent
 installs it with `npm install ./scripts --save`. `require('datashell')` gives one function,
@@ -40,21 +40,21 @@ required by name, like `require('pkg')`, from `lib` and from each other.
 
 | Module | What it does |
 | --- | --- |
-| [pkg](lib/node_modules/pkg/README.md) | named drives, the `cli pkg` commands |
+| [pkg](lib/node_modules/pkg/README.md) | named packs, the `cli pkg` commands |
 | [bot](lib/node_modules/bot/README.md) | bots, the `cli bot` commands. For now it gives the api of `job` |
-| [job](lib/node_modules/job/README.md) | runs the code in a drive: a bot's `index.js`, and generators for `pkg` |
-| [load](lib/node_modules/load/README.md) | loads a `.js` file from a drive for `job`, and checks every `require` in it |
-| [cap](lib/node_modules/cap/README.md) | which modules code from a drive may `require`, the `cli cap` commands |
-| [sandbox](lib/node_modules/sandbox/README.md) | the microVM a bot's code runs commands in, and the older Docker module flamingo uses |
+| [job](lib/node_modules/job/README.md) | runs the code in a pack: a bot's `index.js`, and generators for `pkg` |
+| [load](lib/node_modules/load/README.md) | loads a `.js` file from a pack for `job`, and checks every `require` in it |
+| [cap](lib/node_modules/cap/README.md) | which modules code from a pack may `require`, the `cli cap` commands |
+| [sandbox](lib/node_modules/sandbox/README.md) | the sandbox a bot's code runs commands in, and the older Docker module flamingo uses |
 | [ref](lib/node_modules/ref/README.md) | `datlink.js`, which reads and writes `dat://` references |
 | [json](lib/node_modules/json/README.md) | reads and writes datashell's json files |
-| [mirror](lib/node_modules/mirror/README.md) | copies a folder into a drive and back |
+| [mirror](lib/node_modules/mirror/README.md) | copies a folder into a pack and back |
 
 ## The daemon
 
-One daemon per storage folder owns the drive storage and runs the bots. Every command talks to
+One daemon per storage folder owns the disk storage and runs the bots. Every command talks to
 it over a unix socket, `ds.sock`, instead of opening the storage itself. So two commands can
-run at the same time, a package can be made while a bot runs, and a running bot's log can be
+run at the same time, a pack can be made while a bot runs, and a running bot's botlog can be
 read.
 
 | File | What it does |
@@ -65,7 +65,7 @@ read.
 | [lib/socket.js](lib/socket.js) | How a command and the daemon talk: one JSON message per line |
 
 A bot runs inside the daemon's own process, and a command can attach to it while it runs. How a
-bot runs there, and what runs in the microVM instead, is in
+bot runs there, and what runs in the sandbox instead, is in
 [bot/DESIGN.md](lib/node_modules/bot/DESIGN.md#where-a-bot-runs). A generator runs in the
 daemon's process too.
 
@@ -78,11 +78,11 @@ next one checks whether anything still answers there before it takes over.
 
 ```text
 ~/.ds/
-├── pkgs.json       # { "<package-name>": "dat://...", ... }, see pkg
+├── pkgs.json       # { "<pack-name>": "dat://...", ... }, see pkg
 ├── bots.json       # { "<bot-name>": "dat://...", ... }, see job
 ├── caps.json       # { "<bot-name>": ["<kind>:<value>", ...], ... }, see job
 ├── grants.json     # { "<module-name>": true, ... }, see cap
-├── corestore/      # every drive and hypercore, in the namespaces below
+├── corestore/      # every disk and hypercore, in the namespaces below
 ├── ds.sock         # where the daemon listens
 ├── ds.pid          # the daemon's pid, while it is up
 └── run/            # <bot-name>.pid while that bot runs
@@ -93,8 +93,8 @@ renamed into place ([json.js](lib/node_modules/json/json.js)), so a crash never 
 
 | Namespace in `corestore/` | What is in it |
 | --- | --- |
-| `pkg/<name>/<random id>` | the drive of a package made with `cli pkg +<name>` |
-| `bot/<name>/<random id>` | the drive of a bot whose drive was made by `cli bot +<name>` |
-| `build/<name>` | a bot's output drive, which `--build` writes into |
-| `log/<name>` | a bot's log |
+| `pkg/<name>/<random id>` | the disk of a pack made with `cli pkg +<name>` |
+| `bot/<name>/<random id>` | a bot pack made by `cli bot +<name>` |
+| `build/<name>` | a bot's out pack, which `--build` writes into |
+| `log/<name>` | a bot's botlog |
 | `audit/<name>` | a bot's audit core, see [sandbox](lib/node_modules/sandbox/README.md#identity) |

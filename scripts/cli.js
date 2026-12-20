@@ -10,7 +10,7 @@ const commands = datashell.help()
 // what each api call returns, as the command line prints it
 const show = {
   'pkg.add': describe_pkg,
-  'pkg.all': (names, args, ds) => listing(names, name => ds.pkg.see(name).then(describe_pkg), 'No pkgs.'),
+  'pkg.all': (names, args, ds) => listing(names, name => ds.pkg.see(name).then(describe_pkg), 'No packs.'),
   'pkg.see': describe_pkg,
   'pkg.out': real => `Exported to: ${real}`,
   'pkg.del': (_, [name]) => `Deleted: ${name}`,
@@ -19,7 +19,7 @@ const show = {
   'bot.see': seen => seen.log ? seen.log.join('\n') || 'This bot has logged nothing.' : describe_bot(seen),
   'bot.out': real => `Exported to: ${real}`,
   'bot.build': text => text,
-  'bot.run': (seen, [name]) => describe_bot(seen) + `\nRunning in the background. Its log: cli bot ${name} --log`,
+  'bot.run': (seen, [name]) => describe_bot(seen) + `\nRunning in the background. Its botlog: cli bot ${name} --log`,
   'bot.end': describe_bot,
   'bot.cap': caps => caps.map(({ cap, granted }) => `${granted ? 'granted    ' : 'not granted'} ${cap}`).join('\n') || 'This bot asks for no caps.',
   'bot.del': (_, [name]) => `Deleted: ${name}`,
@@ -85,8 +85,8 @@ function fit (word, typed, args, given, cwd) {
 function usage () {
   return 'Usage:\n' + commands.map(({ cli }) => '  cli ' + cli).join('\n') + `
 
-<specifier> is a local folder or file, a package name or a datlink;
-add /<file> to run a generator from a drive.
+<specifier> is a local folder or file, a pack name or a dat uri;
+add /<file> to run a generator from a pack.
 <cap> is <kind>:<value>, like net:allow@104.20.23.154:tcp:443.
 Details: scripts/README.md#specifiers`
 }
@@ -97,11 +97,11 @@ function print (output) {
 }
 
 function describe_pkg ({ name, drive, revision }) {
-  return `Name: ${name}\nDrive: ${drive}\nRevision: ${revision}`
+  return `Name: ${name}\nDisk: ${drive}\nRevision: ${revision}`
 }
 
 function describe_bot ({ name, drive, output, log_length, running }) {
-  return `Name: ${name}\nDrive: ${drive}\nOutput: ${output}\nLog: ${log_length} ${log_length === 1 ? 'line' : 'lines'}\nStatus: ${running ? 'running' : 'stopped'}`
+  return `Name: ${name}\nBot pack: ${drive}\nOut pack: ${output}\nBotlog: ${log_length} ${log_length === 1 ? 'line' : 'lines'}\nStatus: ${running ? 'running' : 'stopped'}`
 }
 
 async function listing (names, describe, none) {
