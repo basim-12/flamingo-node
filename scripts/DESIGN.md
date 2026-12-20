@@ -64,52 +64,15 @@ read.
 | [lib/datashell.js](lib/datashell.js) | The same api, over the socket. `cli` and flamingo's `fw` use this. It starts the daemon if it is not up |
 | [lib/socket.js](lib/socket.js) | How a command and the daemon talk: one JSON message per line |
 
-A bot runs inside the daemon's own process, and a command can attach to it while it runs. How
-is in [bot/DESIGN.md](lib/node_modules/bot/DESIGN.md#where-a-bot-runs).
+A bot runs inside the daemon's own process, and a command can attach to it while it runs. How a
+bot runs there, and what runs in the microVM instead, is in
+[bot/DESIGN.md](lib/node_modules/bot/DESIGN.md#where-a-bot-runs). A generator runs in the
+daemon's process too.
 
 The first command that needs the daemon starts it. While it is up, `ds.pid` holds its pid. It
 exits once no command is connected and no bot is running, and because the bots run inside it,
 it stays up for as long as one of them runs. A daemon that crashed leaves `ds.sock` behind; the
 next one checks whether anything still answers there before it takes over.
-
-## What runs where
-
-The javascript from a drive never runs inside the microVM. A bot's `index.js` and a generator
-run in the daemon's own process, on Bare, not in a process of their own. They can only
-`require` what we hand them: the builtins, the granted modules for a generator, and the
-[sandbox api](lib/node_modules/sandbox/README.md#the-api-requiresandbox) for `index.js`
-([CODE.md](CODE.md)). So `index.js` has no power of its own, and does everything
-inside the microVM by sending it commands.
-
-The microVM is what holds everything else. Native software, like a bitcoin node, runs in there,
-and it is the microVM that keeps it away from this machine, not anything in javascript. Inside
-it, code runs as root, which is fine because the microVM contains it.
-
-A few rules follow from that:
-
-- A microVM's permissions are fixed while it runs. `index.js` cannot give it a network or mount
-  another drive. To change them, the bot is stopped and started again.
-- A bot runs the exact revision of `index.js` that its `bot.json` names, loaded once when it
-  starts ([bot](lib/node_modules/bot/README.md#what-a-bot-is)).
-- Every start and end of a microVM, and every api call in between, is a message on the bot's
-  audit core ([sandbox](lib/node_modules/sandbox/README.md#identity)).
-- `setup.js` is optional. Without one, `--build` prints `Nothing to build`.
-- `cli bot <name>` shows the output drive's address from the start, before the first build.
-
-## `setup.js` and `index.js`
-
-A bot can have two files of code, and they do different jobs. `setup.js` is to the bot's
-sandbox what a generator is to a drive: it fills it once, before anything uses it. `index.js` is
-what runs, every time the bot starts.
-
-`cli bot <name> --build` runs `setup.js` once, with Node, as root, in a microVM. What it writes
-into `/out` is saved into the bot's output drive, and the build is never repeated: a second
-`--build` prints `Already built`. So slow work, like compiling, happens once.
-
-`cli bot <name> --run` starts `index.js`. Its sandbox has the output drive at `/out`, read
-only. `index.js` can run commands in there too, but whatever they write outside `/out` is gone
-when the bot stops, and `/out` itself it can only read. So what `setup.js` builds is kept and
-shared by every run, and `index.js` cannot change it.
 
 ## Storage
 

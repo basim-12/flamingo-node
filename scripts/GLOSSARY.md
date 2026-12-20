@@ -81,7 +81,7 @@ machine's files or network.
 inside a microVM, to prepare what the bot needs.
 
 **specifier**: what follows the name in `cli pkg +<name>` and `cli bot +<name>`: a local path,
-a datlink, or a package name or drive id. The forms are in
+a datlink, or a package name. The forms are in
 [README.md](README.md#specifiers).
 
 **storage folder**: `~/.ds`, where datashell keeps everything it stores.

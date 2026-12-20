@@ -1,11 +1,14 @@
 # datashell
 
 The `cli` command: named drives (`cli pkg`), bots that run from them (`cli bot`), and the
-modules drive code may require (`cli cap`). In a clone of this repository it is `npx cli`.
+modules a generator may require (`cli cap`). In a clone of this repository it is `npx cli`.
 
 Each section lists every command in one line, and links to the module readme that explains
 it in full. 📦 marks a command that works. The words these readmes use are explained in
-[GLOSSARY.md](GLOSSARY.md).
+[GLOSSARY.md](GLOSSARY.md). How to write a generator is in [GENERATORS.md](GENERATORS.md), what
+the code in a drive may do on this machine, and who decides, is in
+[CAPABILITIES.md](CAPABILITIES.md), and how the cli, the daemon and the storage fit together is
+in [DESIGN.md](DESIGN.md).
 
 ## Packages
 
@@ -64,11 +67,17 @@ cli bot mybot --run
 # Running in the background. Its log: cli bot mybot --log
 ```
 
+A bot also needs a `bot.json`, the file that says what code it runs
+([bot](lib/node_modules/bot/README.md#what-a-bot-is)). For a generator in a drive, the cli
+writes it, pointing at `index.js` in that same drive. A local folder must already contain one,
+and a local generator file must write one.
+
 ## Caps
 
-Three modules, the builtins, only compute, so any drive's code may require them without a
-grant. Every other module is a cap, and code gets it only once it is granted. In full:
-[cap/README.md](lib/node_modules/cap/README.md).
+A bot's caps are what its sandbox may do, granted with `cli bot <name> --cap`, above. A
+generator's caps are modules it may `require`. Three modules, the builtins, only compute, so a
+generator may require them without a grant. Every other module is a cap, and a generator gets it
+only once it is granted. In full: [cap/README.md](lib/node_modules/cap/README.md).
 
 | Command | What it does | |
 | --- | --- | --- |
@@ -76,18 +85,7 @@ grant. Every other module is a cap, and code gets it only once it is granted. In
 | `cli cap --expand` | List the builtins and what is granted | 📦 |
 | `cli cap <name>` | Whether it is a builtin or a cap, and whether it is granted | 📦 |
 | `cli cap +<name>` | Grant it | 📦 |
-| `cli cap -<name>` | Revoke it, for every drive | 📦 |
-
-```sh
-cli cap --expand
-# Builtins, every drive has these:
-#   bare-path
-#   bare-url
-#   bare-crypto
-#
-# Granted:
-#   bare-fs
-```
+| `cli cap -<name>` | Revoke it, for every generator | 📦 |
 
 ## Specifiers
 
@@ -98,29 +96,23 @@ specifier. Each kind either copies, or, with a file path after it, runs that fil
 | Kind | Copies | Runs a generator |
 | --- | --- | --- |
 | a local path | a folder: `./demo` | a file: `./lib/build.js` |
-| a datlink | `dat://8eny…`, or `dat://3.0.8eny….b81d…` | `dat://3.0.8eny….b81d…/generate` |
-| a name: a package name or a drive id | `demo`, `3.0.demo`, or `8enyhokh…qfyy` | `demo/generate`, or `8enyhokh…qfyy/generate` |
+| a datlink | `dat://8eny…`, or `dat://3.0.8eny….b81d…` | `dat://8eny…/generate`, or `dat://3.0.8eny….b81d…/generate` |
+| a package name | `demo`, or `3.0.demo` | `demo/generate` |
 
 - **A local path** starts with `./`, `../` or `/`, so a plain name is never a folder.
 - **A datlink** names a drive, as it is now, or one revision of it when it has a length. A hash
-  in it is checked. The forms are in [ref/README.md](lib/node_modules/ref/README.md#the-forms).
+  in it is checked. A drive id alone is written as a datlink, `dat://<id>`. The forms are in
+  [ref/README.md](lib/node_modules/ref/README.md#the-forms).
 - **A package name** stands for its drive as it is now, and can take a fork and a length in
-  front, like a datlink: `3.0.demo` is revision 3. **A drive id** stands for that drive as it
-  is now on this machine.
+  front, like a datlink: `3.0.demo` is revision 3.
 - Every drive named must already be on this machine.
 - `?key=value` after a generator path becomes its options, for example
   `demo/generate?ask=no`, and `.js` may be left off the file name.
 
-A bot also needs a `bot.json`, the file that says what code it runs. For a generator in a
-drive, the cli writes it, pointing at `index.js` in that same drive. A local folder must
-already contain one, and a local generator file must write one.
+## Names
 
-## Names and paths
+A name uses letters, numbers, underscores and hyphens, and starts with a letter or a number.
 
-- A name uses letters, numbers, underscores and hyphens, and starts with a letter or a number.
-- A relative path is resolved against the folder the command was typed in.
+## Paths
 
-What the code in a drive can use (`index.js`, a generator, `setup.js`) is in [CODE.md](CODE.md),
-and how to write a generator is in [GENERATORS.md](GENERATORS.md). What that code may do on this
-machine, and who decides, is in [CAPABILITIES.md](CAPABILITIES.md).
-How the cli, the daemon and the storage fit together is in [DESIGN.md](DESIGN.md).
+The cli resolves a relative path against the folder the command was typed in.

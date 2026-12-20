@@ -85,7 +85,7 @@ function fit (word, typed, args, given, cwd) {
 function usage () {
   return 'Usage:\n' + commands.map(({ cli }) => '  cli ' + cli).join('\n') + `
 
-<specifier> is a local folder or file, a package name, a drive id or a datlink;
+<specifier> is a local folder or file, a package name or a datlink;
 add /<file> to run a generator from a drive.
 <cap> is <kind>:<value>, like net:allow@104.20.23.154:tcp:443.
 Details: scripts/README.md#specifiers`

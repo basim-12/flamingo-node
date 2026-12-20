@@ -147,23 +147,23 @@ test('pkg <name> <folder> exports the files', async t => {
   t.is((await cli('pkg', 'sample', folder)).code, 1, 'existing folder refused')
 })
 
-// The same drive can be named many ways: package name, a datlink in any of its forms, a
-// name in the place of the id, or the drive id. Copying through any of them gives a new
-// drive with the same files.
-test('copy specifiers: package name, datlink, drive id', async t => {
+// The same drive can be named many ways: package name, a datlink in any of its forms, or a
+// name in the place of the id. Copying through any of them gives a new drive with the same
+// files. A drive id alone is not a name, so it is written as a datlink, dat://<id>.
+test('copy specifiers: package name, datlink', async t => {
   const { length, fork, id } = decode(code_link)
   const specs = {
     'by-name': 'sample',
     'by-link': code_link,
     'by-short-link': `dat://${id}`,
-    'by-pinned-name': `${length}.${fork}.sample`,
-    'by-id': id
+    'by-pinned-name': `${length}.${fork}.sample`
   }
   for (const [name, spec] of Object.entries(specs)) {
     const result = await cli('pkg', '+' + name, spec)
     t.is(result.code, 0, result.err)
     t.alike(files_of(await export_pkg(name)), files_of(sample), name)
   }
+  t.is((await cli('pkg', '+by-id', id)).err, `Unknown package or source: ${id}`, 'a drive id alone is not a name')
 })
 
 // A datlink with a hash is a promise about content. If the hash or length doesn't match
@@ -178,8 +178,8 @@ test('a datlink must match exactly', async t => {
   t.is((await cli('pkg', '+x', './no-such-folder')).err, `No such file or folder: ${path.join(repo, 'no-such-folder')}`)
 })
 
-// A path says so: it starts with ./, ../ or /. A bare name is a package or a drive id,
-// never a folder, so the forms can't overlap. `plain` here is a folder, not a package.
+// A path says so: it starts with ./, ../ or /. A bare name is a package, never a folder,
+// so the forms can't overlap. `plain` here is a folder, not a package.
 test('a local path must start with ./, ../ or /', async t => {
   fs.mkdirSync(path.join(home, 'plain'))
   fs.writeFileSync(path.join(home, 'plain', 'file.txt'), 'in a folder\n')
@@ -193,7 +193,7 @@ test('generator specifiers run a file from a drive', async t => {
   const specs = {
     'gen-name': 'sample/generate?ask=no',
     'gen-link': code_link + '/generate?ask=no',
-    'gen-id': decode(code_link).id + '/generate?ask=no'
+    'gen-id': `dat://${decode(code_link).id}/generate?ask=no`
   }
   for (const [name, spec] of Object.entries(specs)) {
     const result = await cli('pkg', '+' + name, spec)
@@ -362,7 +362,7 @@ test('bot registration is refused when it would clash', async t => {
   t.is((await cli('bot', '+alice', 'sample/generate?ask=no')).err, 'Bot already exists: alice')
   t.is((await cli('bot', '+dave', 'carol-config')).err, 'That drive is already the drive of bot: carol', 'by package name')
   t.is((await cli('bot', '+dave', alice)).err, taken, 'by datlink')
-  t.is((await cli('bot', '+dave', decode(alice).id)).err, taken, 'by drive id')
+  t.is((await cli('bot', '+dave', `dat://${decode(alice).id}`)).err, taken, 'by drive id')
   t.is((await cli('bot', '+dave', 'by-link')).err, missing)
   t.is((await cli('bot', '+dave', sample)).err, missing, 'a local folder without bot.json')
   t.is((await cli('bot', '+dave', path.join(sample, 'generate.js'))).err, missing, 'a local generator that writes none')
@@ -431,7 +431,7 @@ test('pkg -<name> leaves the bot that uses its drive', async t => {
   t.is((await cli('pkg', '-carol-config')).out, 'Deleted: carol-config')
   t.is((await cli('pkg', 'carol-config')).code, 1, 'the name is gone')
   t.is(decode(drive_of(await cli('bot', 'carol'))).id, id, 'the bot is still there, with its drive')
-  t.is((await cli('pkg', '+carol-copy', id)).code, 0, 'and the drive still has its data')
+  t.is((await cli('pkg', '+carol-copy', `dat://${id}`)).code, 0, 'and the drive still has its data')
 })
 
 // The pkg commands are a thin layer over the pkg module (lib/node_modules/pkg/README.md), which
