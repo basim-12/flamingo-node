@@ -3,7 +3,7 @@ const os = require('bare-os')
 const path = require('bare-path')
 const process = require('bare-process')
 const { spawn: daemon } = require('bare-daemon')
-const { open, send, receive } = require('./socket')
+const msg = require('msg')
 
 const STORAGE = path.join(os.homedir(), '.ds')
 
@@ -45,27 +45,13 @@ datashell.help = () => COMMANDS
 async function datashell (root = STORAGE) {
   await fsp.mkdir(root, { recursive: true, mode: 0o700 })
   const socket = await connect(root)
-  const waiting = new Map()
-  let next = 0
-
-  receive(socket, message => {
-    const pending = waiting.get(message.id)
-    if (message.output !== undefined) return pending.output(message.output)
-    waiting.delete(message.id)
-    if (message.error === undefined) pending.resolve(message.result)
-    else pending.reject(new Error(message.error))
-  })
-  socket.on('end', () => {
-    for (const pending of waiting.values()) pending.reject(new Error('The datashell daemon stopped'))
-    waiting.clear()
-  })
+  // a command is named by its pid in the head of each message it sends
+  const channel = msg(socket, 'cli:' + process.pid)
+  // bare-pipe reports the daemon going away as `end`, and leaves this end open, so waiting calls would never settle
+  socket.on('end', () => socket.destroy())
 
   function call (kind, action, args, output) {
-    return new Promise((resolve, reject) => {
-      const id = next++
-      waiting.set(id, { resolve, reject, output })
-      send(socket, { id, kind, action, args })
-    })
+    return channel.ask('daemon', kind + '.' + action, args, output)
   }
 
   const namespace = (kind, actions) =>
@@ -73,7 +59,7 @@ async function datashell (root = STORAGE) {
 
   return {
     root,
-    close: () => socket.end(),
+    close: () => channel.end(),
     pkg: namespace('pkg', ['add', 'all', 'see', 'out', 'del']),
     cap: namespace('cap', ['list', 'info', 'expand', 'grant', 'revoke']),
     bot: {
@@ -88,7 +74,7 @@ async function connect (root) {
   const socket_path = path.join(root, 'ds.sock')
   for (let attempt = 0; ; attempt++) {
     try {
-      return await open(socket_path)
+      return await msg.open(socket_path)
     } catch (err) {
       if (err.code !== 'ENOENT' && err.code !== 'ECONNREFUSED') throw err
       if (attempt === 0) daemon(process.execPath, [path.join(__dirname, 'daemon.js'), root])

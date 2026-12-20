@@ -49,6 +49,7 @@ required by name, like `require('pkg')`, from `lib` and from each other.
 | [ref](lib/node_modules/ref/README.md) | `datlink.js`, which reads and writes `dat://` references |
 | [json](lib/node_modules/json/README.md) | reads and writes datashell's json files |
 | [mirror](lib/node_modules/mirror/README.md) | copies a folder into a pack and back |
+| [msg](lib/node_modules/msg/README.md) | the messages a command and the daemon, and the daemon and a bot, send each other |
 
 ## The daemon
 
@@ -62,15 +63,14 @@ read.
 | [lib/runtime.js](lib/runtime.js) | The api over [pkg](lib/node_modules/pkg/README.md), [bot](lib/node_modules/bot/README.md) and [cap](lib/node_modules/cap/README.md), in one process. The daemon runs this |
 | [lib/daemon.js](lib/daemon.js) | Owns the storage, runs the bots, and serves the api on `ds.sock` |
 | [lib/datashell.js](lib/datashell.js) | The same api, over the socket. `cli` and flamingo's `fw` use this. It starts the daemon if it is not up |
-| [lib/socket.js](lib/socket.js) | How a command and the daemon talk: one JSON message per line |
 
-A bot runs inside the daemon's own process, and a command can attach to it while it runs. How a
+Each bot runs in a process of its own, which the daemon starts, and a command can attach to it while it runs. How a
 bot runs there, and what runs in the sandbox instead, is in
 [bot/DESIGN.md](lib/node_modules/bot/DESIGN.md#where-a-bot-runs). A generator runs in the
-daemon's process too.
+daemon's own process.
 
 The first command that needs the daemon starts it. While it is up, `ds.pid` holds its pid. It
-exits once no command is connected and no bot is running, and because the bots run inside it,
+exits once no command is connected and no bot is running, and because the bots ask it for their storage,
 it stays up for as long as one of them runs. A daemon that crashed leaves `ds.sock` behind; the
 next one checks whether anything still answers there before it takes over.
 

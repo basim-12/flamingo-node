@@ -102,7 +102,8 @@ out, and how it ended.
 
 ## [message](lib/node_modules/sandbox/README.md#identity)
 
-One record on an [audit core](#audit-core): `{ head, refs, type, data, meta }`.
+One record on an [audit core](#audit-core), or one message between a command, the [daemon](#daemon)
+and a [bot](#bot): `{ head, refs, type, data, meta }`.
 
 ## [daemon](DESIGN.md#the-daemon)
 

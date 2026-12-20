@@ -28,7 +28,7 @@ first stays.
 
 | code | what it is | gets now | under the rule |
 | --- | --- | --- | --- |
-| a bot's `index.js` | what `cli bot <name> --run` runs, in the daemon's process | the builtins and `sandbox`; a `cli cap` grant changes nothing | the same |
+| a bot's `index.js` | what `cli bot <name> --run` runs, in a process of its own | the builtins and `sandbox`; a `cli cap` grant changes nothing | the same |
 | a bot's sandbox at `--run` | the sandbox `index.js` sends commands to | the caps the code pack asks for in `package.json`, once granted with `cli bot <name> --cap`. A run without them is refused | the same |
 | a bot's build | `setup.js`, which `cli bot <name> --build` runs inside a sandbox, with Node | `{}`: no network | the caps in the code pack's `gen.json` |
 | a gen pack | a builder a box pack names instead of the default `sh` one, like one based on nix | not there | the caps in its own `package.json`, plus the caps in `gen.json` of the box pack it builds |
