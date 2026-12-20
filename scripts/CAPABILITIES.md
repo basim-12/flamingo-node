@@ -30,7 +30,7 @@ first stays.
 | --- | --- | --- | --- |
 | a bot's `index.js` | what `cli bot <name> --run` runs, in a process of its own | the builtins and `sandbox`; a `cli cap` grant changes nothing | the same |
 | a bot's sandbox at `--run` | the sandbox `index.js` sends commands to | the caps the code pack asks for in `package.json`, once granted with `cli bot <name> --cap`. A run without them is refused | the same |
-| a bot's build | `setup.js`, which `cli bot <name> --build` runs inside a sandbox, with Node | `{}`: no network | the caps in the code pack's `gen.json` |
+| a bot's build | `build.js`, which `cli bot <name> --build` runs, with its commands inside a sandbox | the caps the code pack asks for in `gen.json`, once granted with `cli bot <name> --cap` | the same |
 | a gen pack | a builder a box pack names instead of the default `sh` one, like one based on nix | not there | the caps in its own `package.json`, plus the caps in `gen.json` of the box pack it builds |
 | a cap pack | a module that drives a sandbox, the "driver" ([box packs](lib/node_modules/sandbox/README.md#box-packs)). Now only `sandbox` | built in | the caps its sandbox needs, in its `package.json` |
 | a lib pack | a p2p javascript module, a pack with its dependencies in its `package.json` | nothing: pack code can't require another pack | like a generator in a pack: the builtins, plus what its dependencies are granted |
@@ -61,12 +61,11 @@ and `cli bot -<name>` removes them. Details: [bot](lib/node_modules/bot/README.m
 ## How code asks for caps
 
 A bot's code pack lists the caps of its sandbox in its `package.json`, under `caps`, one key per
-kind ([caps](lib/node_modules/sandbox/cap.md)). That page lists every cap with its `msb` option,
+kind ([caps](lib/node_modules/sandbox/cap.md)), and the caps of its build sandbox in `gen.json`, in the same shape. That page lists every cap with its `msb` option,
 its `crun` field, and what a sandbox gets without it, which is nothing.
 
 Decided, and not in the code:
 
-- the build lists its caps in `gen.json`, in the same shape.
 - a pack can also list caps it will never ask for. If its code asks for one of them while it
   runs, datashell says no without asking the user.
 - a module lists either `dependencies` or `caps`, never both, so only a leaf module, the one

@@ -45,7 +45,7 @@ full: [bot/README.md](lib/node_modules/bot/README.md).
 | `cli bot +<name> <specifier>` | Make a new bot. Its bot pack must end up with a `bot.json` | 📦 |
 | `cli bot <name>` | Its bot pack, out pack, botlog length, and whether it runs | 📦 |
 | `cli bot <name> <dirpath>` | Copy its bot pack's files into a new folder | 📦 |
-| `cli bot <name> --build` | Run the code pack's `setup.js` in a sandbox, into the out pack | 📦 |
+| `cli bot <name> --build` | Run the code pack's `build.js`, with its commands in a sandbox, and save the sandbox into the out pack | 📦 |
 | `cli bot <name> --run` | Start it in the background | 📦 |
 | `cli bot <name> --run --attach` | Watch it in this terminal, starting it first if needed. Ctrl+C stops watching, not the bot | 📦 |
 | `cli bot <name> --log` | Everything it has logged, across every run | 📦 |

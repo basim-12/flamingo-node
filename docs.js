@@ -128,7 +128,7 @@ test('each bot gets its own identity', async t => {
 // says so rather than leaving it looking like a fault, and it goes when index.js is ported.
 //
 // The node image does build inside a sandbox, so the port is possible. What it needs is the
-// build moved into `setup.js` with the image landing in the output drive, because a sandbox is
+// build moved into `build.js` with the image landing in the output drive, because a sandbox is
 // fresh every run and rebuilding it each time is not an option.
 test('a flamingo bot does not run until its index.js is ported', async t => {
   const folder = path.join(home, 'empty-config')

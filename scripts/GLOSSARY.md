@@ -66,14 +66,14 @@ Code inside it cannot reach this machine's files or network, apart from what its
 allow. A bot's `index.js` gets it from `require('sandbox')`: `run`, `start`, `put`, `get` and
 `logs`.
 
-## [out pack](lib/node_modules/bot/README.md#setupjs)
+## [out pack](lib/node_modules/bot/README.md#buildjs)
 
 The [pack](#pack) `cli bot <name> --build` saves into. Every [bot](#bot) has its own.
 
-## [build](lib/node_modules/bot/README.md#setupjs)
+## [build](lib/node_modules/bot/README.md#buildjs)
 
-`setup.js`, an optional file in the [code pack](#code-pack). `cli bot <name> --build` runs it
-once, inside a [sandbox](#sandbox), to prepare what the bot needs.
+`build.js`, an optional file in the [code pack](#code-pack). `cli bot <name> --build` runs it
+once, with its commands inside a [sandbox](#sandbox), to prepare what the bot needs.
 
 ## [bot](lib/node_modules/bot/README.md)
 
@@ -119,7 +119,7 @@ a [gen pack](#gen-pack) or as a [cap pack](#cap-pack). datashell has one, built 
 ## [gen pack](lib/node_modules/sandbox/README.md#box-packs)
 
 A [box pack](#box-pack) used as a builder, for a [build](#build). The built in one runs
-`setup.js` with Node inside a [sandbox](#sandbox).
+`build.js` and sends its `sh` commands into a [sandbox](#sandbox).
 
 ## [cap pack](lib/node_modules/sandbox/README.md#box-packs)
 
