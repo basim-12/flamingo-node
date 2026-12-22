@@ -63,7 +63,7 @@ A file in a [bot pack](#bot-pack) that says which code the bot runs:
 
 A small virtual machine on this machine, made with `msb`, the command line tool of microsandbox.
 Code inside it cannot reach this machine's files or network, apart from what its [caps](#cap)
-allow. A bot's `index.js` gets it from `require('sandbox')`: `run`, `start`, `put`, `get` and
+allow. A bot's `index.js` gets it from `require('sandbox')`: `sandbox()` gives `run`, `put`, `get` and
 `logs`.
 
 ## [out pack](lib/node_modules/bot/README.md#buildjs)
@@ -94,13 +94,13 @@ A capability that can be granted or denied. For a [bot](#bot), one thing its
 Everything a [bot](#bot) has logged, line by line, across all of its runs.
 `cli bot <name> --log` prints it.
 
-## [audit core](lib/node_modules/sandbox/README.md#identity)
+## [audit core](lib/node_modules/sandbox/DESIGN.md#identity)
 
 A [hypercore](#hypercore) every [bot](#bot) has. Each step its [sandbox](#sandbox) takes is
 written to it as a [message](#message): how a run started, each command, each file copied in or
 out, and how it ended.
 
-## [message](lib/node_modules/sandbox/README.md#identity)
+## [message](lib/node_modules/sandbox/DESIGN.md#identity)
 
 One record on an [audit core](#audit-core), or one message between a command, the [daemon](#daemon)
 and a [bot](#bot): `{ head, refs, type, data, meta }`.

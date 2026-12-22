@@ -30,7 +30,7 @@ once the bot stops ([bot/DESIGN.md](lib/node_modules/bot/DESIGN.md#attached-comm
 
 flamingo starts its container with the older Docker module,
 `require('datashell/lib/node_modules/sandbox/docker')`
-([sandbox/README.md](lib/node_modules/sandbox/README.md#the-prepared-image)), because it runs
+([sandbox/DESIGN.md](lib/node_modules/sandbox/DESIGN.md#the-prepared-image)), because it runs
 under Node and `lib/datashell.js` only under Bare.
 
 ## The modules
@@ -97,4 +97,4 @@ renamed into place ([json.js](lib/node_modules/json/json.js)), so a crash never 
 | `bot/<name>/<random id>` | a bot pack made by `cli bot +<name>` |
 | `build/<name>` | a bot's out pack, which `--build` writes into |
 | `log/<name>` | a bot's botlog |
-| `audit/<name>` | a bot's audit core, see [sandbox](lib/node_modules/sandbox/README.md#identity) |
+| `audit/<name>` | a bot's audit core, see [sandbox](lib/node_modules/sandbox/DESIGN.md#identity) |
