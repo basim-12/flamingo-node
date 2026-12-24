@@ -34,7 +34,7 @@ under Bare.
 ## The node is a bot
 
 `fw up` does not start the node itself. It registers the node with
-[`datashell`](scripts/README.md) and runs it as a bot there, so `cli pkg` and `cli bot` see
+[`datashell`](scripts/bin/README.md) and runs it as a bot there, so `cli pkg` and `cli bot` see
 the same node `fw` does: `cli bot flamingo` reports its status, `cli bot flamingo --log`
 prints what it has logged, and `cli bot flamingo --end` stops it exactly as
 `fw up --shutdown` does. `cli` is datashell's own command and not one this package

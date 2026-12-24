@@ -1,7 +1,7 @@
 // Executable documentation for Flamingo as a bot: the code package in lib/drive.
 //
 // Each test runs the real CLI the way a user types it, and its comment says what it
-// shows. The generic drive and bot behaviour is tested in scripts/docs.js; this file
+// shows. The generic drive and bot behaviour is tested in scripts/bin/docs.js; this file
 // only covers what is particular to Flamingo. Run with `npm run docs:flamingo`.
 //
 // The tests point HOME at a throwaway folder, so real packages and bots are never
@@ -21,11 +21,11 @@ let export_count = 0
 let code_link = ''
 
 function cli (...args) {
-  return run(process.execPath, [path.join(repo, 'scripts', 'cli.js'), ...args], repo)
+  return run(process.execPath, [path.join(repo, 'scripts', 'bin', 'cli.js'), ...args], repo)
 }
 
 function cli_in (cwd, ...args) {
-  return run(process.execPath, [path.join(repo, 'scripts', 'cli.js'), ...args], cwd)
+  return run(process.execPath, [path.join(repo, 'scripts', 'bin', 'cli.js'), ...args], cwd)
 }
 
 function run (program, args, cwd) {

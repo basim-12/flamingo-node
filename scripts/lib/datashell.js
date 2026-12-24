@@ -41,7 +41,7 @@ const COMMANDS = [
 module.exports = datashell
 datashell.help = () => COMMANDS
 
-// ../DESIGN.md#the-daemon
+// ../bin/DESIGN.md#the-daemon
 async function datashell (root = STORAGE) {
   await fsp.mkdir(root, { recursive: true, mode: 0o700 })
   const socket = await connect(root)

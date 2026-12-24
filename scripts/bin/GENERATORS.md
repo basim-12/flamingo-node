@@ -12,7 +12,7 @@ is named by its path: `cli pkg +home ./generate.js`.
 
 `cli bot +<name> site/generate` makes a bot the same way. When the generator is done, the cli also
 writes the bot's `bot.json`, pointing at `index.js` in the generator's pack
-([bot](lib/node_modules/bot/README.md#what-a-bot-is)).
+([bot](../lib/node_modules/bot/README.md#what-a-bot-is)).
 
 ## The function
 
@@ -28,9 +28,9 @@ it throws, the cli prints the error and deletes the new pack, so the name can be
 | | |
 | --- | --- |
 | a builtin, `bare-path`, `bare-url` or `bare-crypto` | always |
-| another module | once it is granted with `cli cap +<name>`, as [cap](lib/node_modules/cap/README.md#which-code-gets-what) says |
+| another module | once it is granted with `cli cap +<name>`, as [cap](../lib/node_modules/cap/README.md#which-code-gets-what) says |
 | `require('./other.js')` | another file in the same pack |
-| `module`, `exports`, `__filename`, `__dirname`, the globals, `Bare` | the same as a bot's [`index.js`](lib/node_modules/bot/README.md#what-indexjs-can-use), but `Bare` is the daemon's |
+| `module`, `exports`, `__filename`, `__dirname`, the globals, `Bare` | the same as a bot's [`index.js`](../lib/node_modules/bot/README.md#what-indexjs-can-use), but `Bare` is the daemon's |
 
 A generator gets no `sandbox`. It runs in the daemon's own process, which has no terminal, so
 `console.log` goes nowhere.

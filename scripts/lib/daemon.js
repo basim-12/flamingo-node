@@ -5,7 +5,7 @@ const { createServer } = require('bare-pipe')
 const runtime = require('./runtime')
 const msg = require('msg')
 
-// ../DESIGN.md#the-daemon
+// ../bin/DESIGN.md#the-daemon
 main()
 
 async function main () {

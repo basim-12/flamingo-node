@@ -13,10 +13,10 @@ in [DESIGN.md](DESIGN.md).
 ## Packs
 
 A pack is a name for a [disk](GLOSSARY.md#disk). A disk is addressed by its public key, which stays the
-same when its files change; a [dat uri](lib/node_modules/ref/README.md), `dat://<id>`, names
+same when its files change; a [dat uri](../lib/node_modules/ref/README.md), `dat://<id>`, names
 it, and a dat uri with a length and a hash names one revision of it. The key is a long string,
 so the name is what you type. In full:
-[pkg/README.md](lib/node_modules/pkg/README.md).
+[pkg/README.md](../lib/node_modules/pkg/README.md).
 
 | Command | What it does | |
 | --- | --- | --- |
@@ -37,7 +37,7 @@ cli pkg +demo ./demo
 
 A bot runs code from a pack, and can be stopped and started again. It keeps what it
 saves in a bot pack of its own, so two bots made from one pack are two separate things. In
-full: [bot/README.md](lib/node_modules/bot/README.md).
+full: [bot/README.md](../lib/node_modules/bot/README.md).
 
 | Command | What it does | |
 | --- | --- | --- |
@@ -51,7 +51,7 @@ full: [bot/README.md](lib/node_modules/bot/README.md).
 | `cli bot <name> --log` | Everything it has logged, across every run | 📦 |
 | `cli bot <name> --log=<count>` | Only its newest `<count>` lines | 📦 |
 | `cli bot <name> --end` | Stop it. Nothing else stops a bot | 📦 |
-| `cli bot <name> --cap` | The caps its code pack asks for, and which are granted. `+` grants them all, `-` takes them all back, and `+<cap>` or `-<cap>` one ([caps](lib/node_modules/sandbox/cap.md)) | 📦 |
+| `cli bot <name> --cap` | The caps its code pack asks for, and which are granted. `+` grants them all, `-` takes them all back, and `+<cap>` or `-<cap>` one ([caps](../lib/node_modules/sandbox/cap.md)) | 📦 |
 | `cli bot -<name>` | Delete it, its bot pack, and its botlog and audit core | 📦 |
 
 ```sh
@@ -68,7 +68,7 @@ cli bot mybot --run
 ```
 
 A bot also needs a `bot.json`, the file that says what code it runs
-([bot](lib/node_modules/bot/README.md#what-a-bot-is)). For a generator in a pack, the cli
+([bot](../lib/node_modules/bot/README.md#what-a-bot-is)). For a generator in a pack, the cli
 writes it, pointing at `index.js` in that same pack. A local folder must already contain one,
 and a local generator file must write one.
 
@@ -77,7 +77,7 @@ and a local generator file must write one.
 A bot's caps are what its sandbox may do, granted with `cli bot <name> --cap`, above. A
 generator's caps are modules it may `require`. Three modules, the builtins, only compute, so a
 generator may require them without a grant. Every other module is a cap, and a generator gets it
-only once it is granted. In full: [cap/README.md](lib/node_modules/cap/README.md).
+only once it is granted. In full: [cap/README.md](../lib/node_modules/cap/README.md).
 
 | Command | What it does | |
 | --- | --- | --- |
@@ -102,7 +102,7 @@ specifier. Each kind either copies, or, with a file path after it, runs that fil
 - **A local path** starts with `./`, `../` or `/`, so a plain name is never a folder.
 - **A dat uri** names a pack, as it is now, or one revision of it when it has a length. A hash
   in it is checked. A disk id alone is written as a dat uri, `dat://<id>`. The forms are in
-  [ref/README.md](lib/node_modules/ref/README.md#the-forms).
+  [ref/README.md](../lib/node_modules/ref/README.md#the-forms).
 - **A pack name** stands for its pack as it is now, and can take a fork and a length in
   front, like a dat uri: `3.0.demo` is revision 3.
 - Every pack named must already be on this machine.

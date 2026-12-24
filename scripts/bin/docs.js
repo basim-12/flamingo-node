@@ -5,7 +5,7 @@
 // top to bottom like a walkthrough. Run with `npm run docs`.
 //
 // Everything here is about the CLI itself, so the code it runs is a throwaway
-// sample made below, never Flamingo's. Flamingo's own tests are in ../docs.js.
+// sample made below, never Flamingo's. Flamingo's own tests are in ../../docs.js.
 //
 // The CLI keeps everything under ~/.ds. The tests point HOME at a throwaway
 // folder, so real packages and bots are never touched.
@@ -16,15 +16,15 @@ const os = require('bare-os')
 const path = require('bare-path')
 const process = require('bare-process')
 const { spawn } = require('bare-subprocess')
-const pkg = require('./lib/node_modules/pkg')
-const { encode, decode } = require('./lib/node_modules/ref/datlink')
+const pkg = require('../lib/node_modules/pkg')
+const { encode, decode } = require('../lib/node_modules/ref/datlink')
 
 // the cli keeps everything in ~/.ds, and HOME is the throwaway folder here
 const storage = '.ds'
-const job = require('./lib/node_modules/job')
-const runtime = require('./lib/runtime')
+const job = require('../lib/node_modules/job')
+const runtime = require('../lib/runtime')
 
-const repo = path.join(__dirname, '..')
+const repo = path.join(__dirname, '..', '..')
 const home = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-docs-'))
 const sample = path.join(home, 'sample')
 let export_count = 0
@@ -58,7 +58,7 @@ function cli_in (cwd, ...args) {
 
 // Start the CLI and hand back the process, a promise of its output, and what it printed so far.
 function launch (cwd, args) {
-  const child = spawn(process.execPath, [path.join(repo, 'scripts', 'cli.js'), ...args], {
+  const child = spawn(process.execPath, [path.join(repo, 'scripts', 'bin', 'cli.js'), ...args], {
     cwd,
     env: { ...process.env, HOME: home },
     stdio: ['ignore', 'pipe', 'pipe']
@@ -118,8 +118,8 @@ test('pkg --help prints the usage and links the specifier details', async t => {
   const result = await cli('pkg', '--help')
   t.is(result.code, 0)
   t.ok(result.out.includes('cli pkg +<name> <specifier>'), 'lists the commands')
-  t.ok(result.out.includes('Details: scripts/README.md#specifiers'), 'links the details')
-  t.ok(fs.readFileSync(path.join(repo, 'scripts', 'README.md'), 'utf8').includes('\n## Specifiers\n'), 'the linked section exists')
+  t.ok(result.out.includes('Details: scripts/bin/README.md#specifiers'), 'links the details')
+  t.ok(fs.readFileSync(path.join(repo, 'scripts', 'bin', 'README.md'), 'utf8').includes('\n## Specifiers\n'), 'the linked section exists')
 })
 
 // A folder becomes a named drive. The name points at the drive, dat://<id>, and the
@@ -434,7 +434,7 @@ test('pkg -<name> leaves the bot that uses its drive', async t => {
   t.is((await cli('pkg', '+carol-copy', `dat://${id}`)).code, 0, 'and the drive still has its data')
 })
 
-// The pkg commands are a thin layer over the pkg module (lib/node_modules/pkg/README.md), which
+// The pkg commands are a thin layer over the pkg module (../lib/node_modules/pkg/README.md), which
 // works on its own. Here is the same import, export and delete, called as functions.
 test('pkg module: package operations as plain functions', async t => {
   const pkgs = await pkg(path.join(home, 'pkg-api'))
@@ -457,7 +457,7 @@ test('pkg module: package operations as plain functions', async t => {
   await pkgs.close()
 })
 
-// A datlink names a drive, or one revision of it (lib/node_modules/ref/README.md), and
+// A datlink names a drive, or one revision of it (../lib/node_modules/ref/README.md), and
 // turns into its parts and back, as a string or as bytes.
 test('ref module: a datlink in every form, as a string and as bytes', async t => {
   const [length, fork, id, hash] = code_link.slice('dat://'.length).split('.')
@@ -511,7 +511,7 @@ test('cap module: grant, see, revoke', async t => {
   t.ok((await cli('cap', 'bare-fs')).out.includes('Granted: no'), 'and it is gone again')
 })
 
-// The bot commands are a thin layer over the bot module (lib/node_modules/bot/README.md),
+// The bot commands are a thin layer over the bot module (../lib/node_modules/bot/README.md),
 // built on pkg. A bot runs in this process: start it, it saves data to its drive, stop it,
 // and the bot now points at the revision with that data.
 test('job module: start a bot, let it save, stop it', async t => {
@@ -590,7 +590,7 @@ test('require.resolve() in index.js is refused before the bot runs', async t => 
   await pkgs.close()
 })
 
-// cli.js only reads the command line; the work is in lib/runtime.js (one api over pkg and
+// cli.js only reads the command line; the work is in ../lib/runtime.js (one api over pkg and
 // bot), so another command line tool can do the same things to the same storage without
 // going through argument parsing. Here is a package, a bot, its run and its log, as calls.
 test('runtime module: the cli as plain functions', async t => {

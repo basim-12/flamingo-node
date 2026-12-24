@@ -5,7 +5,7 @@
   "description": "Named drives, the bots that run from them, and the capabilities and sandbox they run under",
   "main": "lib/datashell.js",
   "bin": {
-    "cli": "bin.js"
+    "cli": "bin/bin.js"
   },
   "dependencies": {
     "acorn": "8.18.0",

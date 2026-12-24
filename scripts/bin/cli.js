@@ -88,7 +88,7 @@ function usage () {
 <specifier> is a local folder or file, a pack name or a dat uri;
 add /<file> to run a generator from a pack.
 <cap> is <kind>:<value>, like net:allow@104.20.23.154:tcp:443.
-Details: scripts/README.md#specifiers`
+Details: scripts/bin/README.md#specifiers`
 }
 
 // what an attached command gets: the bot's fields first, then each line it logs
