@@ -96,5 +96,6 @@ renamed into place ([json.js](../lib/node_modules/json/json.js)), so a crash nev
 | `pkg/<name>/<random id>` | the disk of a pack made with `cli pkg +<name>` |
 | `bot/<name>/<random id>` | a bot pack made by `cli bot +<name>` |
 | `build/<name>` | a bot's out pack, which `--build` writes into |
+| `data/<name>/<pack>` | a bot's data pack, see [sandbox](../lib/node_modules/sandbox/README.md#mount-points) |
 | `log/<name>` | a bot's botlog |
 | `audit/<name>` | a bot's audit core, see [sandbox](../lib/node_modules/sandbox/DESIGN.md#identity) |

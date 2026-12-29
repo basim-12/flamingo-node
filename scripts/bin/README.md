@@ -43,7 +43,7 @@ full: [bot/README.md](../lib/node_modules/bot/README.md).
 | --- | --- | --- |
 | `cli bot` | List every bot | 📦 |
 | `cli bot +<name> <specifier>` | Make a new bot. Its bot pack must end up with a `bot.json` | 📦 |
-| `cli bot <name>` | Its bot pack, out pack, botlog length, and whether it runs | 📦 |
+| `cli bot <name>` | Its bot pack, out pack, data packs, botlog length, and whether it runs | 📦 |
 | `cli bot <name> <dirpath>` | Copy its bot pack's files into a new folder | 📦 |
 | `cli bot <name> --build` | Run the code pack's `build.js`, with its commands in a sandbox, and save the sandbox into the out pack | 📦 |
 | `cli bot <name> --run` | Start it in the background | 📦 |
@@ -52,7 +52,7 @@ full: [bot/README.md](../lib/node_modules/bot/README.md).
 | `cli bot <name> --log=<count>` | Only its newest `<count>` lines | 📦 |
 | `cli bot <name> --end` | Stop it. Nothing else stops a bot | 📦 |
 | `cli bot <name> --cap` | The caps its code pack asks for, and which are granted. `+` grants them all, `-` takes them all back, and `+<cap>` or `-<cap>` one ([caps](../lib/node_modules/sandbox/cap.md)) | 📦 |
-| `cli bot -<name>` | Delete it, its bot pack, and its botlog and audit core | 📦 |
+| `cli bot -<name>` | Delete it, its bot pack, its out pack and data packs, and its botlog and audit core | 📦 |
 
 ```sh
 cli bot +mybot demo/generate

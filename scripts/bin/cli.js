@@ -100,8 +100,9 @@ function describe_pkg ({ name, drive, revision }) {
   return `Name: ${name}\nDisk: ${drive}\nRevision: ${revision}`
 }
 
-function describe_bot ({ name, drive, output, log_length, running }) {
-  return `Name: ${name}\nBot pack: ${drive}\nOut pack: ${output}\nBotlog: ${log_length} ${log_length === 1 ? 'line' : 'lines'}\nStatus: ${running ? 'running' : 'stopped'}`
+function describe_bot ({ name, drive, output, data, log_length, running }) {
+  const packs = Object.entries(data).map(([pack, link]) => `\nData pack ${pack}: ${link}`).join('')
+  return `Name: ${name}\nBot pack: ${drive}\nOut pack: ${output}${packs}\nBotlog: ${log_length} ${log_length === 1 ? 'line' : 'lines'}\nStatus: ${running ? 'running' : 'stopped'}`
 }
 
 async function listing (names, describe, none) {

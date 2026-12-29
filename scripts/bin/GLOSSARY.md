@@ -70,6 +70,11 @@ allow. A bot's `index.js` gets it from `require('sandbox')`: `sandbox()` gives `
 
 The [pack](#pack) `cli bot <name> --build` saves into. Every [bot](#bot) has its own.
 
+## [data pack](../lib/node_modules/sandbox/README.md#mount-points)
+
+A [pack](#pack) of a [bot](#bot)'s own, one for each name the code pack's `mounts` give it, which
+its [sandbox](#sandbox) can save into.
+
 ## [build](../lib/node_modules/bot/README.md#buildjs)
 
 `build.js`, an optional file in the [code pack](#code-pack). `cli bot <name> --build` runs it
